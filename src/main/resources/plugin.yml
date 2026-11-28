@@ -1,0 +1,10 @@
+name: VersatiaRegions
+version: '${version}'
+main: dev.versatia.regions.RegionsPlugin
+api-version: '26.3'
+author: Versatia
+website: https://versatia.dev/
+description: Regions of any shape in layers, each column inheriting from the regions of the layers around it.
+# Kotlin and kotlinx.coroutines classes come from VersatiaCore's class loader; do not list kotlin-stdlib or kotlinx-coroutines here
+depend:
+  - VersatiaCore

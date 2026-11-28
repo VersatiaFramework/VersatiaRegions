@@ -1,0 +1,15 @@
+# The regions of each world, layer by layer, the outermost layer first: worlds, then layers, then regions.
+# In a layer every column lies in at most one region; a column lying in a region of each layer inherits from all of
+# them, the innermost one that sets a value winning. A region is `{}` or the values plugins read from it. Ids are
+# lower-case letters, digits, _ and -, each region's unique on the server; its name players read is in
+# messages/regions.yml. The shapes are painted in game and kept in the world's folder, VersatiaRegions/regions/.
+worlds: {}
+#worlds:
+#  karhan:
+#    lands:
+#      vayron:
+#        respawn: vayron-square
+#      mildhen: {}
+#    places:
+#      vayron-cemetery:
+#        deathmatch: true

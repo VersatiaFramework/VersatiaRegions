@@ -1,0 +1,6 @@
+# The texts of VersatiaRegions.
+# The name of each region of regions.yml, as players read it, under its id: vayron is region.vayron.
+region: {}
+#region:
+#  vayron: "Vayron"
+#  vayron-cemetery: "Cemetery of Vayron"
