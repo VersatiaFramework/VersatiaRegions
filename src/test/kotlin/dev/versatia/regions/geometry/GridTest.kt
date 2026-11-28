@@ -4,7 +4,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlin.test.assertFalse
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 class GridTest {
     @Test
@@ -41,5 +43,12 @@ class GridTest {
         assertEquals("mildhen", edited[0, 0])
         val far = Grid.chunkKey(6, 6)
         assertSame(original.chunks[far], edited.chunks[far])
+    }
+
+    @Test
+    fun `a border is a region's own row next to another region or to none`() {
+        val grid = Grid.EMPTY.edit { for (x in 0..9) for (z in 0..9) this[x, z] = if (x < 5) "vayron" else "mildhen" }
+        assertTrue(grid.isBorder(0, 3) && grid.isBorder(4, 3) && grid.isBorder(5, 3))
+        assertFalse(grid.isBorder(2, 3) || grid.isBorder(7, 3) || grid.isBorder(20, 20))
     }
 }

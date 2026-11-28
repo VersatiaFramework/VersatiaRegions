@@ -8,3 +8,10 @@ description: Regions of any shape in layers, each column inheriting from the reg
 # Kotlin and kotlinx.coroutines classes come from VersatiaCore's class loader; do not list kotlin-stdlib or kotlinx-coroutines here
 depend:
   - VersatiaCore
+# Optional: CommandAPI registers /regions
+softdepend:
+  - CommandAPI
+permissions:
+  versatia.regions.command.regions:
+    description: Draws regions and shows those of one's column with /regions.
+    default: op

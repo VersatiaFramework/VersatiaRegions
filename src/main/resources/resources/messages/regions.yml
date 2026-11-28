@@ -4,3 +4,44 @@ region: {}
 #region:
 #  vayron: "Vayron"
 #  vayron-cemetery: "Cemetery of Vayron"
+
+# Drawing regions: {region} is a region's name, {name} an id typed, {known} the ids of regions.yml
+editor:
+  tool: "Region brush"
+  started: "<positive>You draw {region} of the layer {layer}. <hint>Right click adds a column with a line from the last one, sneaking starts a new line; left click removes a column, sneaking the lines through it; the swap-hands key (F) fills the shape you look at. <accent>/regions stop</accent> when done.</hint>"
+  stopped: "<neutral>You stopped drawing."
+  cleared: "<neutral>The outline of {region} is cleared."
+  # On the action bar after every change: {columns} is the number of columns of the outline
+  outline: "<neutral><label>Outline of {region}:</label> {columns} columns"
+  not-drawing: '<negative>You draw no region: <accent>/regions draw \<region></accent>'
+  not-on-outline: "<warning>That column is not part of the outline."
+  out-of-reach: "<warning>No block in reach."
+  unknown-region: "<negative>regions.yml has no region {name}; it has {known}."
+  region-gone: "<negative>regions.yml no longer has the region {name}, so you stopped drawing it."
+  other-world: "<negative>{region} lies in the world {world}; draw it there."
+  # Filling: {x} and {z} are a column, {columns} a number of columns
+  filled: "<positive>{region} has {columns} columns now."
+  conflict: "<warning>The shape covers {count} columns of {regions}. <click:run_command:'/regions resolve new'>Cut the new region</click> <click:run_command:'/regions resolve existing'>Cut the existing ones</click> <hint>within a minute</hint>"
+  no-choice: "<negative>No filled shape waits for your choice; fill it again."
+  gone: "<warning>{region} has no column left."
+  pieces: "<warning>{region} lies in {pieces} pieces now."
+  open: "<negative>The shape is open: the fill got out at {x}, {z}. <hint>Close the outline, or draw it up to the border of another region.</hint>"
+  in-region: "<negative>That column lies in {region} already. <hint>Draw a closed outline around the part to take.</hint>"
+  on-outline: "<negative>That column is part of the outline; look inside the shape."
+  too-large: "<negative>The fill would cover {columns} columns, too many to work out."
+  changed: "<negative>The regions of the layer changed meanwhile; fill again."
+  # /regions delete
+  delete-confirm: "<warning>This deletes the {columns} columns of {region}. <click:run_command:'/regions delete {id} confirm'>Delete them</click>"
+  delete-empty: "<neutral>{region} has no column."
+  deleted: "<positive>The {columns} columns of {region} are deleted. <hint>Remove it from regions.yml if it should go too.</hint>"
+
+# Shown when another plugin stops a move or a teleport into other regions without a reason of its own
+move:
+  denied: "<negative>You cannot go there."
+
+# /regions here: {layer} is a layer's name, {region} a region's name and {id} its id
+here:
+  heading: "<heading>Regions at {x}, {z}</heading>"
+  line: "<neutral><label>{layer}:</label> {region} <hint>{id}</hint>"
+  none: "<neutral><label>{layer}:</label> <hint>none</hint>"
+  no-layers: "<neutral>regions.yml gives the world {world} no layers."

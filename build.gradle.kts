@@ -1,5 +1,6 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.util.Properties
+import org.gradle.kotlin.dsl.support.serviceOf
 import org.yaml.snakeyaml.Yaml
 
 // SnakeYAML parses plugin.yml in checkPluginYml
@@ -26,6 +27,9 @@ version = "0.0.1"
 dependencies {
     compileOnly(libs.versatia.api)
     ksp(libs.versatia.ksp)
+    // The CommandAPI plugin is a soft dependency on the server; only its Kotlin DSL ships in the plugin JAR
+    compileOnly(libs.commandapi.paper.core)
+    implementation(libs.commandapi.kotlin.paper)
 
     testImplementation(kotlin("test"))
     testImplementation(libs.versatia.api)
@@ -87,6 +91,26 @@ tasks.check {
     dependsOn(checkPluginYml)
 }
 
+// The JAR a server installs: this plugin's classes and the CommandAPI Kotlin DSL, which the CommandAPI plugin
+// does not ship. The plain JAR, with this plugin's classes only, is the published artifact.
+val archives = serviceOf<ArchiveOperations>()
+val commandDsl = configurations.runtimeClasspath.map { classpath ->
+    classpath.filter { it.name.startsWith("commandapi-kotlin-") }.map { archives.zipTree(it).matching { exclude("META-INF/**") } }
+}
+
+val pluginJar = tasks.register<Jar>("pluginJar") {
+    group = "build"
+    description = "Builds the JAR to install on a server: this plugin's classes and the CommandAPI Kotlin DSL."
+    archiveClassifier = "plugin"
+    from(sourceSets.main.map { it.output })
+    from(commandDsl)
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+
+tasks.assemble {
+    dependsOn(pluginJar)
+}
+
 publishing {
     publications {
         create<MavenPublication>("maven") {
@@ -111,7 +135,7 @@ val deployPlugin = tasks.register<Copy>("deployPlugin") {
     // Local copy: the onlyIf lambda must not capture script fields (configuration cache)
     val targetDir = pluginsDir
     onlyIf("pluginsDir is not set - see local.properties.example") { targetDir.isPresent }
-    from(tasks.jar)
+    from(pluginJar)
     // Without the version, a newer build replaces the deployed JAR instead of sitting next to it
     rename { "VersatiaRegions.jar" }
     into(targetDir.orElse(layout.buildDirectory.dir("deploy").map { it.asFile.path }))

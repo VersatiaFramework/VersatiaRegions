@@ -5,11 +5,22 @@ outermost first; in each layer a column lies in at most one region, and a column
 layer it lies in, the innermost one winning. Builders paint the shapes in game; they are kept in the world's folder, so
 they travel with the map.
 
+Plugin authors read [VersatiaRegions](https://versatia.dev/experimental/plugins/regions) on the site, server admins
+its [admin page](https://versatia.dev/admin/experimental/regions); [docs/regions.md](docs/regions.md) explains the
+inside for contributors.
+
 ## Plugins it needs
 
 | Plugin | Dependency |
 |---|---|
 | VersatiaCore | required |
+| CommandAPI | optional: `/regions`, without which regions cannot be drawn |
+
+## Events
+
+VersatiaRegions fires an event before a player moves or teleports into other regions, which another
+plugin may deny, one after, and one when a builder changes the shapes; [docs/events.md](docs/events.md)
+lists them.
 
 ## Building
 

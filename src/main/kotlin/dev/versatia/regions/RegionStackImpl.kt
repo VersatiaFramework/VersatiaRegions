@@ -19,7 +19,7 @@ internal class RegionImpl(private val definition: RegionDefinition, private val 
             type.isInstance(value) -> value
             value is Number && type == Double::class -> value.toDouble()
             value is Int && type == Long::class -> value.toLong()
-            else -> throw IllegalStateException("Value at \"${definition.path}.$key\" is a ${value.javaClass.simpleName}, not a ${type.simpleName}")
+            else -> throw IllegalStateException("Value at \"${definition.path}.$key\" is \"$value\", which is no ${type.simpleName}")
         }
         return type.javaObjectType.cast(read)
     }

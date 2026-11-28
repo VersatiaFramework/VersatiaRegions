@@ -10,6 +10,12 @@ internal class Grid(val palette: List<String>, val chunks: Map<Long, Cells>) {
     /** The regions at least one column lies in. */
     val regions: Set<String> by lazy { chunks.values.flatMapTo(HashSet()) { it.indices() }.mapTo(HashSet()) { palette[it - 1] } }
 
+    /** Whether ([x], [z]) lies in a region and touches by a side a column of another region or of none: its border, which belongs to it. */
+    fun isBorder(x: Int, z: Int): Boolean {
+        val region = this[x, z] ?: return false
+        return (0..3).any { this[x + SIDE_X[it], z + SIDE_Z[it]] != region }
+    }
+
     /** The chunks holding any region, null when none does. */
     val bounds: Box? by lazy { boxOf(chunks.keys) }
 

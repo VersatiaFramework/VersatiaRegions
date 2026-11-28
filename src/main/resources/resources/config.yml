@@ -1,0 +1,11 @@
+# How builders draw regions: /regions draw <region> gives them the tool, /regions stop takes it away.
+editor:
+  # The item they draw with, a material name; it draws only in the main hand of a builder drawing a region
+  tool: BLAZE_ROD
+  # How far a click into the air reaches, in blocks
+  reach: 128
+  # How far from a builder outlines are shown, in blocks (1 to 128); each marked column is an entity only builders see
+  render-radius: 48
+  # The block marking the outline being drawn, and the one marking the borders of the regions of its layer
+  draft-block: LIME_STAINED_GLASS
+  existing-block: LIGHT_BLUE_STAINED_GLASS
