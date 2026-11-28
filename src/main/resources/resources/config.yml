@@ -1,4 +1,4 @@
-# How builders draw regions: /regions draw <region> gives them the tool, /regions stop takes it away.
+# How builders draw regions: /regions create and /regions edit <region> give them the tool, /regions stop takes it away.
 editor:
   # The item they draw with, a material name; it draws only in the main hand of a builder drawing a region
   tool: BLAZE_ROD
@@ -6,6 +6,39 @@ editor:
   reach: 128
   # How far from a builder outlines are shown, in blocks (1 to 128); each marked column is an entity only builders see
   render-radius: 48
-  # The block marking the outline being drawn, and the one marking the borders of the regions of its layer
+  # How tall the marks are: span, every mark of an outline or of a region's border from the lowest top block of its
+  # columns near you to two blocks over the highest; surface, a block over the top block of each column
+  mark-height: span
+  # Whether the marks glow, seen through the terrain
+  mark-glow: true
+  # The blocks marking the lines drawn, the saved border of the region being edited (both of which its builders
+  # change), and the borders of the other regions of its layer (which they do not)
   draft-block: LIME_STAINED_GLASS
+  saved-block: GREEN_STAINED_GLASS
   existing-block: LIGHT_BLUE_STAINED_GLASS
+  # The blocks marking the borders of each layer when /regions show shows every layer, the outermost first; with more
+  # layers than blocks, the list starts again. A mark glows in the colour of the dye its block is made with.
+  layer-blocks:
+    - LIGHT_BLUE_STAINED_GLASS
+    - ORANGE_STAINED_GLASS
+    - MAGENTA_STAINED_GLASS
+    - YELLOW_STAINED_GLASS
+    - RED_STAINED_GLASS
+    - PURPLE_STAINED_GLASS
+    - WHITE_STAINED_GLASS
+
+# The music of the regions: a region's values music-day and music-night name the tracks it plays by day and by night
+# in the world's time (night from tick 13000 to 23000), music those it plays at any time when it sets neither; the
+# innermost region naming tracks for the time decides. Each player hears a track chosen at random, then the pause,
+# then the next, chosen where they stand then.
+music:
+  # The sound of a track in the resource pack, {track} standing for its name: the track lobby is the sound music.lobby
+  sound: "music.{track}"
+  # The sound category the music plays in, whose slider players turn: music, record, ambient, master, ...
+  source: music
+  # The silence after each track
+  pause: 60s
+  # Whether the game's own music is stopped while tracks are listed, so that it never plays over theirs
+  silence-game-music: true
+  # The tracks regions may name, each with its length, such as lobby: 70s; without any, no region plays music
+  tracks: {}

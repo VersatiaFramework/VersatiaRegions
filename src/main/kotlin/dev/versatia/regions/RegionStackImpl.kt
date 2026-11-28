@@ -4,7 +4,7 @@ import dev.versatia.regions.config.RegionDefinition
 import kotlin.reflect.KClass
 import net.kyori.adventure.text.Component
 
-internal class RegionImpl(private val definition: RegionDefinition, private val names: (String) -> Component) : Region {
+internal class RegionImpl(val definition: RegionDefinition, private val names: (String) -> Component) : Region {
     override val id get() = definition.id
 
     override val layer get() = definition.layer

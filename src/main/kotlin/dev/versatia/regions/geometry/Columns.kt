@@ -61,6 +61,34 @@ internal class Area(val box: Box) {
         }
     }
 
+    /**
+     * The column nearest to the mean of the columns, as a [Columns.key], so that it lies in the area even where the
+     * area curves around its mean; null when there is none.
+     */
+    fun middle(): Long? {
+        var count = 0L
+        var sumX = 0L
+        var sumZ = 0L
+        forEach { x, z ->
+            count++
+            sumX += x
+            sumZ += z
+        }
+        if (count == 0L) return null
+        val meanX = sumX.toDouble() / count
+        val meanZ = sumZ.toDouble() / count
+        var best = 0L
+        var bestDistance = Double.MAX_VALUE
+        forEach { x, z ->
+            val distance = (x - meanX) * (x - meanX) + (z - meanZ) * (z - meanZ)
+            if (distance < bestDistance) {
+                bestDistance = distance
+                best = Columns.key(x, z)
+            }
+        }
+        return best
+    }
+
     /** The number of pieces the columns make, columns touching by a side being one piece. */
     fun pieces(): Int {
         val seen = BitSet()

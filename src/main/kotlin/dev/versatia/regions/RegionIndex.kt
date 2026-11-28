@@ -5,14 +5,17 @@ import dev.versatia.VersatiaEngine
 import dev.versatia.di.LocalBean
 import dev.versatia.lifecycle.AutoInvoke
 import dev.versatia.messages.Messages
+import dev.versatia.regions.config.RegionDefinition
 import dev.versatia.regions.config.RegionSettings
 import dev.versatia.regions.geometry.Grid
 import dev.versatia.regions.storage.GridFile
 import dev.versatia.task.PluginScope
 import dev.versatia.worldOrNull
 import java.nio.file.Path
+import kotlin.io.path.deleteIfExists
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import net.kyori.adventure.text.Component
 import org.bukkit.Bukkit
 import org.bukkit.World
 
@@ -40,11 +43,17 @@ internal class RegionIndex(private val plugin: RegionsPlugin, private val settin
     private val changed = HashMap<Pair<String, String>, Path>()
     private val saving = Any()
 
+    /** Names builders set or removed since the messages were read, null for removed; read on any thread. */
+    @Volatile
+    private var renamed = emptyMap<String, Component?>()
+
+    /** Regions created and not filled yet, which regions.yml does not hold, by id: their world and layer. Server thread only. */
+    private val unsaved = HashMap<String, Pair<String, String>>()
+
     @AutoInvoke(Phase.PLUGIN_RELOAD_OR_START)
     fun load() {
         saveChanged()
-        val unnamed = settings.worlds.values.flatten().flatMap { it.regions.keys }.filter { nameKey(it) !in messages }
-        check(unnamed.isEmpty()) { "messages/regions.yml has no name for the regions ${unnamed.joinToString { "\"$it\"" }} of regions.yml; add ${nameKey(unnamed.first())}: \"...\"" }
+        renamed = emptyMap()
         worlds = settings.worlds.mapValues { (name, layers) ->
             val world = VersatiaEngine.worldOrNull(name)
                 ?: throw IllegalStateException("Value at \"worlds.$name\" names no loaded world; loaded: ${Bukkit.getWorlds().joinToString { "\"${it.name}\"" }}")
@@ -56,9 +65,12 @@ internal class RegionIndex(private val plugin: RegionsPlugin, private val settin
                     "Region grid \"$file\" holds the regions ${unknown.joinToString { "\"$it\"" }}, which layer \"worlds.$name.${layer.name}\" of regions.yml lacks; " +
                         "add them there, then remove their columns with /regions delete if they are not wanted"
                 }
-                Layer(layer.name, grid, layer.regions.mapValues { (_, region) -> RegionImpl(region) { messages[nameKey(it)].get() } })
+                Layer(layer.name, grid, layer.regions.mapValues { (_, region) -> RegionImpl(region, ::nameOf) })
             }
         }
+        // Regions being created outlive a reload, unless regions.yml has one of their id or lost their layer meanwhile
+        unsaved.entries.removeIf { (id, at) -> locate(id) != null || layerOf(at.first, at.second) == null }
+        for ((id, at) in unsaved) add(at.first, at.second, id)
     }
 
     /** Where region [id] is: its world and its layer, null when regions.yml has no such region. */
@@ -67,8 +79,72 @@ internal class RegionIndex(private val plugin: RegionsPlugin, private val settin
     /** [layer] of [world] as it is now. */
     fun layerOf(world: String, layer: String) = worlds[world]?.firstOrNull { it.name == layer }
 
+    /** The value keys the other regions of the layer of region [id] set and [id] does not, for suggestions. */
+    fun missingKeys(id: String): Set<String> {
+        val place = locate(id) ?: return emptySet()
+        return place.layer.regions.values.flatMapTo(sortedSetOf()) { it.definition.values.keys } - place.region.definition.values.keys
+    }
+
     /** The ids of every region of regions.yml. */
     val ids get() = worlds.values.flatten().flatMap { it.regions.keys }
+
+    /** Adds region [id] to [layer] of [world] while it is created, regions.yml not holding it until [save]. Server thread only. */
+    fun addUnsaved(world: String, layer: String, id: String) {
+        unsaved[id] = world to layer
+        add(world, layer, id)
+    }
+
+    /** Whether region [id] is being created, regions.yml not holding it yet. */
+    fun isUnsaved(id: String) = id in unsaved
+
+    /** Region [id], being created, is in regions.yml now. */
+    fun save(id: String) {
+        unsaved.remove(id)
+    }
+
+    /** Adds region [id], with no values and no column, to [layer] of [world]; regions.yml must hold it too. Server thread only. */
+    fun add(world: String, layer: String, id: String) = changeRegions(world, layer) {
+        it + (id to RegionImpl(RegionDefinition(id, layer, "worlds.$world.$layer.$id", emptyMap()), ::nameOf))
+    }
+
+    /** Inserts the layer [layer] of [world], with no region, at [position] of its layers, 0 being the outermost. Server thread only. */
+    fun addLayer(world: String, layer: String, position: Int, grid: Grid) {
+        worlds = worlds + (world to worlds[world].orEmpty().toMutableList().apply { add(position, Layer(layer, grid, emptyMap())) })
+    }
+
+    /** Removes the layer [layer] of [world], which has no region left, and its grid file. Server thread only. */
+    fun removeLayer(world: String, layer: String) {
+        worlds = worlds + (world to worlds[world].orEmpty().filter { it.name != layer })
+        changed.remove(world to layer)
+        val file = fileOf(VersatiaEngine.worldOrNull(world) ?: return, layer)
+        // Under the lock, so that a save of the layer still running cannot write the file again
+        scope.launch(Dispatchers.IO) { synchronized(saving) { file.deleteIfExists() } }
+    }
+
+    /** Sets the value [key] of region [id] of [layer] of [world] to [value], removing it for null. Server thread only. */
+    fun setValue(world: String, layer: String, id: String, key: String, value: Any?) = changeRegions(world, layer) { regions ->
+        val definition = regions.getValue(id).definition
+        val values = if (value == null) definition.values - key else definition.values + (key to value)
+        regions + (id to RegionImpl(definition.copy(values = values), ::nameOf))
+    }
+
+    /** Gives region [id] the name [name] until the messages are read again, which then hold it; null for none. */
+    fun rename(id: String, name: Component?) {
+        renamed = renamed + (id to name)
+    }
+
+    /** Whether messages/regions.yml, or a builder since it was read, gives region [id] a name. */
+    fun isNamed(id: String) = if (id in renamed) renamed[id] != null else "region.$id" in messages
+
+    /** Removes region [id], which has no column left, from [layer] of [world]. Server thread only. */
+    fun remove(world: String, layer: String, id: String) {
+        unsaved.remove(id)
+        changeRegions(world, layer) { it - id }
+    }
+
+    private fun changeRegions(world: String, layer: String, change: (Map<String, RegionImpl>) -> Map<String, RegionImpl>) {
+        worlds = worlds.mapValues { (name, layers) -> if (name != world) layers else layers.map { if (it.name == layer) Layer(it.name, it.grid, change(it.regions)) else it } }
+    }
 
     /** Puts [grid] in place of the grid of [layer] of [world] and saves it in the background. Server thread only. */
     fun replace(world: String, layer: String, grid: Grid) {
@@ -92,5 +168,7 @@ internal class RegionIndex(private val plugin: RegionsPlugin, private val settin
         layerOf(world, layer)?.let { GridFile.write(it.grid, file) }
     }
 
-    private fun nameKey(region: String) = "region.$region"
+    /** The name players read: the one messages/regions.yml gives, else the id itself. */
+    private fun nameOf(id: String): Component =
+        (if (id in renamed) renamed[id] else messages.getOrNull("region.$id")?.get()) ?: Component.text(id)
 }

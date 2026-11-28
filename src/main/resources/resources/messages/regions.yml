@@ -1,5 +1,6 @@
 # The texts of VersatiaRegions.
-# The name of each region of regions.yml, as players read it, under its id: vayron is region.vayron.
+# The names of regions as players read them, under their ids: vayron is region.vayron. A region with no name here
+# reads as its id.
 region: {}
 #region:
 #  vayron: "Vayron"
@@ -8,36 +9,147 @@ region: {}
 # Drawing regions: {region} is a region's name, {name} an id typed, {known} the ids of regions.yml
 editor:
   tool: "Region brush"
-  started: "<positive>You draw {region} of the layer {layer}. <hint>Right click adds a column with a line from the last one, sneaking starts a new line; left click removes a column, sneaking the lines through it; the swap-hands key (F) fills the shape you look at. <accent>/regions stop</accent> when done.</hint>"
-  stopped: "<neutral>You stopped drawing."
-  cleared: "<neutral>The outline of {region} is cleared."
-  # On the action bar after every change: {columns} is the number of columns of the outline
-  outline: "<neutral><label>Outline of {region}:</label> {columns} columns"
-  not-drawing: '<negative>You draw no region: <accent>/regions draw \<region></accent>'
+  started: "<positive>You edit the area of {region} of the layer {layer}. <hint>Right click adds a column with a line from the last one, sneaking starts a new line; left click removes a column, sneaking the lines through it; the swap-hands key (F) writes the outline into the region, with what it encloses.</hint> <click:run_command:'/regions stop'>Stop editing</click>"
+  stopped: "<neutral>You stopped editing."
+  cleared: "<neutral>The outline of {region} is its saved border again; what you drew is gone."
+  # On the action bar after every change: what the swap-hands key (F) would make of the region, {columns} columns
+  outline: "<neutral><label>{region} after F:</label> {columns} columns"
+  # The same where it would cover {covered} columns of other regions, which the builder is asked about
+  outline-covering: "<neutral><label>{region} after F:</label> {columns} columns, {covered} of them now in other regions"
+  # An outline enclosing nothing, {columns} columns of lines
+  outline-open: "<neutral><label>Outline of {region}:</label> {columns} columns of lines, enclosing nothing; F joins its ends"
+  outline-empty: "<neutral><label>Outline of {region}:</label> empty"
+  outline-too-large: "<warning><label>Outline of {region}:</label> encloses too much to work out"
+  not-editing: '<negative>You edit no region: <accent>/regions edit \<region></accent>'
   not-on-outline: "<warning>That column is not part of the outline."
   out-of-reach: "<warning>No block in reach."
   unknown-region: "<negative>regions.yml has no region {name}; it has {known}."
-  region-gone: "<negative>regions.yml no longer has the region {name}, so you stopped drawing it."
-  other-world: "<negative>{region} lies in the world {world}; draw it there."
-  # Filling: {x} and {z} are a column, {columns} a number of columns
+  region-gone: "<negative>regions.yml no longer has the region {name}, so you stopped editing it."
+  other-world: "<negative>{region} lies in the world {world}; edit it there."
+  # /regions create
+  created: "<positive>You create the region {name} of the layer {layer}. <hint>It is saved with its first fill; give up before, and nothing is left.</hint>"
+  bad-id: "<negative>{name} is no region id; an id is lower-case letters, digits, _ and -, such as vayron-cemetery."
+  taken: "<negative>{region} is a region of the layer {layer} of {world} already."
+  # Writing the outline: {columns} is a number of columns
   filled: "<positive>{region} has {columns} columns now."
   conflict: "<warning>The shape covers {count} columns of {regions}. <click:run_command:'/regions resolve new'>Cut the new region</click> <click:run_command:'/regions resolve existing'>Cut the existing ones</click> <hint>within a minute</hint>"
   no-choice: "<negative>No filled shape waits for your choice; fill it again."
   gone: "<warning>{region} has no column left."
   pieces: "<warning>{region} lies in {pieces} pieces now."
-  open: "<negative>The shape is open: the fill got out at {x}, {z}. <hint>Close the outline, or draw it up to the border of another region.</hint>"
-  in-region: "<negative>That column lies in {region} already. <hint>Draw a closed outline around the part to take.</hint>"
-  on-outline: "<negative>That column is part of the outline; look inside the shape."
+  # After a fill: what the region may want next, each a click putting the command into the chat box
+  next-name: "<hint>Give it a name players read:</hint> <click:suggest_command:'/regions name {id} '>name it</click>"
+  next-key: "<hint>Other regions of the layer set</hint> <click:suggest_command:'/regions set {id} {key} '>{key}</click>"
+  next-value: "<hint>Give it a value plugins read:</hint> <click:suggest_command:'/regions set {id} '>add a value</click>"
+  closed: "<neutral>The outline enclosed nothing, so a line now joins your last column to your first. <hint>Press the swap-hands key (F) again to write it.</hint>"
+  open-outline: "<negative>The outline of {region} encloses nothing, so writing it would leave a line. <hint>Close it again: draw a line across where you removed its border.</hint>"
+  empty-outline: "<negative>There is no outline to write yet. <hint>Right click columns to draw one.</hint>"
   too-large: "<negative>The fill would cover {columns} columns, too many to work out."
   changed: "<negative>The regions of the layer changed meanwhile; fill again."
   # /regions delete
-  delete-confirm: "<warning>This deletes the {columns} columns of {region}. <click:run_command:'/regions delete {id} confirm'>Delete them</click>"
-  delete-empty: "<neutral>{region} has no column."
-  deleted: "<positive>The {columns} columns of {region} are deleted. <hint>Remove it from regions.yml if it should go too.</hint>"
+  delete-confirm: "<warning>This deletes {region}, its {columns} columns and its values. <click:run_command:'/regions delete {id} confirm'>Delete it</click>"
+  # The same, for the last region of its layer: {layer} is the layer
+  delete-confirm-layer: "<warning>This deletes {region}, its {columns} columns and its values, and the layer {layer}, whose last region it is. <click:run_command:'/regions delete {id} confirm'>Delete them</click>"
+  deleted: "<positive>{region} is deleted, with its {columns} columns."
 
 # Shown when another plugin stops a move or a teleport into other regions without a reason of its own
 move:
   denied: "<negative>You cannot go there."
+
+# /regions layer create: {name} is the new layer, {position} where it goes, 0 being the outermost
+layer:
+  where: "<heading>Where does the layer {name} go in {world}?</heading> <hint>The outermost layer is first; click a place.</hint>"
+  slot: "<neutral>   <click:run_command:'/regions layer create {name} {position}'>+ put it here</click>"
+  # The same, when /regions create names a layer the world lacks: the click adds it and creates the region {region} in it
+  slot-for: "<neutral>   <click:run_command:'/regions layer create {name} {position} {region}'>+ put it here</click>"
+  line: "<neutral><label>{number}.</label> {layer}"
+  created: "<positive>The layer {name} is added to {world}. <click:suggest_command:'/regions create {name} '>Add a region to it</click>"
+  # Added by /regions create, for its region {region}
+  created-for: "<positive>The layer {name} is added to {world} for the region {region}."
+  bad-id: "<negative>{name} is no layer id; an id is lower-case letters, digits, _ and -, such as places."
+  taken: "<negative>The world {world} has a layer {name} already."
+  bad-position: "<negative>There is no place {position}; the places go from 0 to {most}."
+  unknown: "<negative>The world {world} has no layer {name}."
+  unknown-world: "<negative>No world {world} is loaded."
+  not-empty: "<negative>The layer {name} still has the regions {regions}; delete them first with <accent>/regions delete</accent>."
+  deleted: "<positive>The layer {name} of {world} is deleted."
+  file-taken: "<negative>The file {file} holds regions of an earlier layer {name}; move it away or name the layer otherwise."
+
+# /regions name, set, unset and tp: {region} is a region's name, {id} its id, {key} and {value} one of its values
+catalog:
+  named: "<positive>{id} now reads as {region}."
+  unnamed: "<positive>{id} has no name now and reads as its id."
+  bad-name: '<negative>That name does not read: {error} <hint>Write a brace as \{.</hint>'
+  bad-key: "<negative>{key} is no value key; a key is letters, digits, _ and -."
+  no-value: "<negative>{region} has no value {key}."
+  set: "<positive>{region} has {key}: {value} now."
+  unset: "<positive>{region} no longer has the value {key}."
+  unsaved: "<negative>{region} is saved with its first fill; fill its area first."
+  # /regions tp
+  teleported: "<positive>You are in the middle of {region}."
+  no-area: "<negative>{region} has no columns yet."
+
+# The line above the list of /regions list and above each menu of /regions edit, which keeps them apart in the chat
+separator: "<hint><st>                                                            </st></hint>"
+
+# /regions list: the layers of every world, the outermost first, and the ids of their regions; {id} is a region's id
+list:
+  heading: "<heading>Regions</heading> <hint>Click a region for its menu.</hint>"
+  world: "<neutral><label>{world}:</label>"
+  # A place for a new layer before each layer of {world} and after the last, {position} counted from 0, the outermost
+  add-layer: "<neutral>  <click:suggest_command:'/regions layer insert {world} {position} '>+ add a layer</click>"
+  layer: "<neutral>  <label>{layer}:</label> <click:suggest_command:'/regions create {layer} '>+ add a region</click>"
+  region: "<neutral>    <click:run_command:'/regions edit {id}'>{id}</click> <hint>|</hint> <click:run_command:'/regions tp {id}'>teleport</click>"
+  # A region being created, not saved before its first fill
+  region-unsaved: "<neutral>    <click:run_command:'/regions edit {id}'>{id}</click> <hint>being created, not saved yet</hint>"
+  no-regions: "<neutral>    <hint>no regions</hint>"
+  empty: '<neutral>regions.yml defines no world yet. <hint>Add a layer to yours with <accent>/regions layer create \<layer></accent>.</hint>'
+
+# /regions edit, the menu of a region: {region} is its name, {id} its id, {key} and {value} one of its values; each
+# click runs a command or puts one into the chat box
+menu:
+  heading: "<heading>{region}</heading> <hint>{id}, layer {layer} of {world}, {columns} columns</hint>"
+  name: "<neutral><label>Name:</label> {region} <click:suggest_command:'/regions name {id} '>change</click> <hint>|</hint> <click:run_command:'/regions name {id}'>remove</click>"
+  no-name: "<neutral><label>Name:</label> <hint>none, so it reads as its id</hint> <click:suggest_command:'/regions name {id} '>give it one</click>"
+  # Instead of the name and the values, for a region being created
+  unsaved: "<warning>Not saved yet: it is saved with its first fill. <hint>Its name and values come after that.</hint>"
+  values: "<neutral><label>Values:</label> <click:suggest_command:'/regions set {id} '>add a value</click>"
+  value: "<neutral>  {key}: {value} <click:suggest_command:'/regions set {id} {key} '>change</click> <hint>|</hint> <click:run_command:'/regions unset {id} {key}'>delete</click>"
+  # The value keys other regions of the layer set and this one does not, {keys} each a menu.key
+  missing-keys: "<neutral>  <hint>Other regions of the layer set</hint> {keys}"
+  key: "<click:suggest_command:'/regions set {id} {key} '>{key}</click>"
+  actions: "<neutral><click:run_command:'/regions area {id}'>Change the area</click> <hint>|</hint> <click:run_command:'/regions tp {id}'>Teleport to it</click> <hint>|</hint> <click:run_command:'/regions delete {id}'>Delete the region</click>"
+  # The same, while the player edits the area of the region
+  actions-editing: "<neutral><hint>You edit its area.</hint> <click:run_command:'/regions stop'>Stop editing</click> <hint>|</hint> <click:run_command:'/regions tp {id}'>Teleport to it</click> <hint>|</hint> <click:run_command:'/regions delete {id}'>Delete the region</click>"
+
+# /regions show and hide: the borders of a layer's regions, or of every layer's, {layers} each in its colour
+show:
+  layer: "<positive>You see the regions of the layer {layer}. <click:run_command:'/regions hide'>Hide them</click>"
+  all: "<positive>You see the regions of every layer of {world}: {layers}. <click:run_command:'/regions hide'>Hide them</click>"
+  hidden: "<neutral>You no longer see the regions."
+  not-shown: "<negative>You see no regions: <accent>/regions show [layer]</accent>"
+  editing: "<negative>You edit a region, and see its layer already. <click:run_command:'/regions stop'>Stop editing</click>"
+
+# /regions import <file>: {file} an import file of imports/, {chunks} chunks of the world's region files
+import:
+  unknown-file: "<negative>There is no import file {file} in {folder}; it has {known}."
+  bad-file: "<negative>The import file {file} is wrong, so nothing was imported: {error}"
+  running: "<negative>An import runs already; wait until it ends."
+  started: "<neutral>Reading the blocks under the map of {world}: {chunks} chunks. <hint>Nothing changes until the last one is read.</hint>"
+  progress: "<neutral>{read} of {chunks} chunks read."
+  # Then, layer by layer, the regions and the blocks under the map that mark none
+  layer: "<heading>Layer {layer} (y {y})</heading>"
+  region: "<neutral>   <label>{region}:</label> {columns} columns"
+  region-none: "<warning>   <label>{id}:</label> no block marks it, so it was not added"
+  unmarked: "<neutral>   <hint>{block} marks no region: {columns} columns</hint>"
+  unmarked-within: "<neutral>   <hint>{block} marks no region within {region}: {columns} columns</hint>"
+  done: "<positive>The regions of {world} are imported from {chunks} chunks in {seconds} s. <hint>{skipped} chunks were not generated and stay as they are.</hint>"
+
+# The sign at the middle of each region a builder sees, where /regions tp takes them: four lines, the region and its layer
+sign:
+  - "<bold>Region</bold>"
+  - "{region}"
+  - "<bold>Layer</bold>"
+  - "{layer}"
 
 # /regions here: {layer} is a layer's name, {region} a region's name and {id} its id
 here:

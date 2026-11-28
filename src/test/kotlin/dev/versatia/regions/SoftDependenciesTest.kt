@@ -22,6 +22,6 @@ class SoftDependenciesTest {
     @Test
     fun `the command needs CommandAPI, the rest nothing`() {
         assertEquals(setOf("CommandAPI"), conditionsOf("RegionsCommand"))
-        for (name in listOf("RegionsImpl", "RegionIndex", "RegionSettings", "RegionEditor", "EditorTool", "EditorSettings", "Drafts", "OutlineRenderer", "RegionPainter", "RegionTracker")) assertEquals(emptySet(), conditionsOf(name), name)
+        for (name in listOf("RegionsImpl", "RegionIndex", "RegionSettings", "RegionEditor", "EditorTool", "EditorSettings", "Drafts", "OutlineRenderer", "RegionPainter", "RegionTracker", "RegionCatalog", "RegionsFile")) assertEquals(emptySet(), conditionsOf(name), name)
     }
 }

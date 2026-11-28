@@ -33,6 +33,13 @@ internal class Grid(val palette: List<String>, val chunks: Map<Long, Cells>) {
         return area
     }
 
+    /** The border columns of [region] (see [isBorder]). */
+    fun borderOf(region: String): Set<Long> {
+        val border = HashSet<Long>()
+        areaOf(region)?.forEach { x, z -> if (isBorder(x, z)) border += Columns.key(x, z) }
+        return border
+    }
+
     fun edit(changes: GridEdit.() -> Unit) = GridEdit(this).apply(changes).build()
 
     private fun boxOf(chunkKeys: Collection<Long>) = Box.around(chunkKeys)?.let { Box(it.minX shl 4, it.minZ shl 4, (it.maxX shl 4) + 15, (it.maxZ shl 4) + 15) }

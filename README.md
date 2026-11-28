@@ -19,7 +19,8 @@ inside for contributors.
 ## Events
 
 VersatiaRegions fires an event before a player moves or teleports into other regions, which another
-plugin may deny, one after, and one when a builder changes the shapes; [docs/events.md](docs/events.md)
+plugin may deny, one after, one when a builder changes the shapes, and one before each track of the
+regions' music; [docs/events.md](docs/events.md)
 lists them.
 
 ## Building

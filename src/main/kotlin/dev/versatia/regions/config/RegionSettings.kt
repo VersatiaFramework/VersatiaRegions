@@ -27,7 +27,8 @@ internal class RegionSettings {
 
 /** `worlds`: per world name, its layers in order, each a section of regions by id. */
 internal object WorldDefinitions : SectionMapper<Map<String, List<LayerDefinition>>>() {
-    private val ID = Regex("[a-z0-9_-]+")
+    /** What a layer's or a region's id is made of. */
+    val ID = Regex("[a-z0-9_-]+")
 
     override fun map(section: ConfigurationSection): Map<String, List<LayerDefinition>> {
         val seen = HashMap<String, String>()

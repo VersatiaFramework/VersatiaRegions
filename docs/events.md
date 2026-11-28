@@ -9,6 +9,7 @@ one fired after it is named in the past and only informs.
 | [`PlayerRegionChangeEvent`](#playerregionchangeevent) | before a player moves or teleports into other regions | deny it, with a reason the player reads |
 | [`PlayerRegionChangedEvent`](#playerregionchangedevent) | after a player's regions changed | read which regions they entered and left |
 | [`RegionShapesChangedEvent`](#regionshapeschangedevent) | after a builder filled, cut or deleted regions | read which regions changed |
+| [`RegionMusicStartEvent`](#regionmusicstartevent) | before a track of the regions' music plays to a player | cancel it, or play another track |
 
 ## Listening
 
@@ -70,3 +71,15 @@ one; the new shapes are in place and being saved.
 | `world` | the world |
 | `layer` | the layer whose regions changed |
 | `regions` | the regions that gained or lost columns |
+
+## RegionMusicStartEvent
+
+Before a track of the regions' music plays to `player`: as they join, and after each track and its
+pause, chosen at random among those the music of `regions` names for the time of day (see
+[docs/regions.md](regions.md#music)). Cancelled, the player hears nothing, and VersatiaRegions looks
+again five seconds later, which suits a place with music of its own, such as a lobby.
+
+| Property | |
+|---|---|
+| `regions` | the regions where the player stands |
+| `track` | the track to play, which a listener may set to another of `music.tracks` in config.yml |
