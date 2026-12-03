@@ -49,7 +49,8 @@ internal class Builder(val region: String) {
 /**
  * The builders and the outlines they draw. A builder holding the tool in the main hand draws with both buttons, which
  * then never break or use anything: right click adds a column joined by a line to their previous one, sneaking it starts
- * a new line, left click removes a column, sneaking the lines through it, and the swap-hands key writes the outline
+ * a new line, left click removes a column, sneaking the lines through it or the straight side of the saved border, clicks on a
+ * mark taking its column, and the swap-hands key writes the outline
  * into the region (see [RegionPainter]). Outlines are shared: everyone drawing a region
  * draws the same one. Kept in memory until cleared or the server stops. See docs/regions.md.
  */
@@ -129,20 +130,19 @@ internal class RegionEditor(
         event.setUseInteractedBlock(Event.Result.DENY)
         event.setUseItemInHand(Event.Result.DENY)
         val place = placeOf(player) ?: return
-        val block = event.clickedBlock ?: player.rayTraceBlocks(settings.reach.toDouble())?.hitBlock ?: return messages["editor.out-of-reach"].send(player)
-        val column = Columns.key(block.x, block.z)
+        val column = clickedColumn(player, event) ?: return messages["editor.out-of-reach"].send(player)
         val draft = drafts[builder.region]
         when (event.action) {
             Action.RIGHT_CLICK_BLOCK, Action.RIGHT_CLICK_AIR -> {
                 // A previous column gone from the outline (removed, cleared, filled) starts no line
                 val from = builder.previous?.takeUnless { player.isSneaking || it !in draft }
-                draft.add(if (from == null) listOf(column) else lineOf(Columns.x(from), Columns.z(from), block.x, block.z))
+                draft.add(if (from == null) listOf(column) else lineOf(Columns.x(from), Columns.z(from), Columns.x(column), Columns.z(column)))
                 if (from == null) builder.first = column
                 builder.previous = column
             }
             Action.LEFT_CLICK_BLOCK, Action.LEFT_CLICK_AIR -> {
-                // The saved border has no lines: a column of it goes alone, sneaking or not
-                val removed = if (player.isSneaking && column !in draft.saved) draft.removeLinesThrough(column) else draft.remove(column)
+                // The saved border has no lines: sneaking takes its straight side instead
+                val removed = if (player.isSneaking) draft.removeLinesThrough(column) || draft.removeSideThrough(column) else draft.remove(column)
                 if (!removed) return messages["editor.not-on-outline"].send(player)
             }
             Action.PHYSICAL -> return
@@ -184,6 +184,19 @@ internal class RegionEditor(
     fun takeTools() {
         for (player in VersatiaEngine.onlinePlayers) if (player.uniqueId in builders) tool.takeFrom(player)
         builders.clear()
+    }
+
+    /**
+     * The column [player] clicked: that of the mark they look at when it stands nearer than the block they look at, since
+     * the client clicks through marks, else that of the block; null when neither is within reach.
+     */
+    private fun clickedColumn(player: Player, event: PlayerInteractEvent): Long? {
+        val reach = settings.reach.toDouble()
+        val mark = renderer.markAt(player, reach)
+        val hit = player.rayTraceBlocks(reach)
+        if (mark != null && (hit == null || mark.second <= hit.hitPosition.distance(player.eyeLocation.toVector()))) return mark.first
+        val block = event.clickedBlock ?: hit?.hitBlock ?: return null
+        return Columns.key(block.x, block.z)
     }
 
     private fun isDrawing(player: Player) = player.uniqueId in builders && tool.isTool(player.inventory.itemInMainHand)

@@ -54,17 +54,28 @@ internal class EditorSettings {
         Material.WHITE_STAINED_GLASS,
     )
 
+    /** How far from a builder the signs at the middles of regions are shown, in blocks. */
+    @Value("editor.sign-radius")
+    var signRadius = 128
+
+    /** The block around each sign, glowing in the colour of its dye through the terrain, so that the signs are found from afar. */
+    @Value("editor.sign-block")
+    var signBlock = Material.RED_STAINED_GLASS
+
     @AutoInvoke(Phase.PLUGIN_RELOAD_OR_START)
     fun check() {
         check(tool.isItem) { "Value at \"editor.tool\" is \"$tool\", which is no item; use one players can hold, such as BLAZE_ROD" }
-        for ((key, block) in listOf("editor.draft-block" to draftBlock, "editor.saved-block" to savedBlock, "editor.existing-block" to existingBlock))
+        val blocks = listOf("editor.draft-block" to draftBlock, "editor.saved-block" to savedBlock, "editor.existing-block" to existingBlock, "editor.sign-block" to signBlock)
+        for ((key, block) in blocks)
             check(block.isBlock) { "Value at \"$key\" is \"$block\", which is no block; use a block, such as LIME_STAINED_GLASS" }
         check(layerBlocks.isNotEmpty()) { "Value at \"editor.layer-blocks\" is empty; list at least one block, such as LIGHT_BLUE_STAINED_GLASS" }
         for (block in layerBlocks) check(block.isBlock) { "Value at \"editor.layer-blocks\" holds \"$block\", which is no block; use blocks, such as LIGHT_BLUE_STAINED_GLASS" }
         check(renderRadius in 1..MAX_RADIUS) { "Value at \"editor.render-radius\" is \"$renderRadius\"; use 1 to $MAX_RADIUS" }
+        check(signRadius in 1..MAX_SIGN_RADIUS) { "Value at \"editor.sign-radius\" is \"$signRadius\"; use 1 to $MAX_SIGN_RADIUS" }
     }
 
     companion object {
         const val MAX_RADIUS = 128
+        const val MAX_SIGN_RADIUS = 512
     }
 }

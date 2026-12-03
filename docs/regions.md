@@ -35,6 +35,14 @@ leaving out the holes and enclaves the saved border enclosed, and the outline st
 the new border. Lines step by
 sides only (`lineOf`), so that a fill never slips through a diagonal.
 
+The saved border has no lines, so sneaking left click takes its straight side instead
+(`Draft.removeSideThrough`): from the column clicked it grows a chain of saved columns on both
+ends while every column stays within 0.8 of the line between the chain's ends and no two steps lie
+more than a quarter turn apart, which a stepped slope passes and a corner fails. Each end grows by
+the first such neighbour, sides before diagonals, and again by the straightest one; the longer
+chain wins, since either alone can be misled where a diagonal looks straighter before the steps
+show. An end another side goes on from stays.
+
 `Painting.fill` works from the outline alone, never from where the builder looks: the shape is the
 outline's columns and every area it encloses, found by flooding by sides from each side of each of
 its columns; a flood reaching the edge of its box is open, and what it visited is not tried again.

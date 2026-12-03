@@ -26,6 +26,12 @@ editor:
     - RED_STAINED_GLASS
     - PURPLE_STAINED_GLASS
     - WHITE_STAINED_GLASS
+  # How far from you the signs at the middles of regions are shown, in blocks (1 to 512), within your view distance; the
+  # block around each glows through the terrain as far as the server tracks entities (spigot.yml,
+  # world-settings.default.entity-tracking-range.display)
+  sign-radius: 128
+  # The block around each sign, glowing in the colour of the dye it is made with
+  sign-block: RED_STAINED_GLASS
 
 # The music of the regions: a region's values music-day and music-night name the tracks it plays by day and by night
 # in the world's time (night from tick 13000 to 23000), music those it plays at any time when it sets neither; the
