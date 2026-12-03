@@ -16,6 +16,9 @@ interface Regions {
 
     /** The regions the column ([x], [z]) of [world] lies in. */
     fun at(world: World, x: Int, z: Int): RegionStack
+
+    /** The region [id] names, in any world and layer; null when there is none. */
+    fun regionOrNull(id: String): Region?
 }
 
 /** The regions one column lies in, one per layer. */
