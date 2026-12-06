@@ -26,6 +26,14 @@ chunks. A write goes through a temporary file and a move, in the background afte
 and again when the plugin stops or reloads, always writing the grid the layer has when the write
 starts.
 
+## Areas
+
+`Regions.areaOrNull(id)` hands out a region's columns as a `RegionArea`: its `Area` (`Grid.areaOf`),
+worked out once per layer and region (`Layer.areaOf`) and kept with the layer, whose grid never
+changes, so a changed shape comes with a new layer and a new area. `randomColumn` takes column
+number `n` of the area (`Area.nth`, the order of `forEach`) for a random `n`, so every column is as
+likely. `Region.value` reads the region's own value, not what the column inherits.
+
 ## Painting
 
 The outline a builder edits (`editor/Draft`) is a set of columns, shared by everyone editing the

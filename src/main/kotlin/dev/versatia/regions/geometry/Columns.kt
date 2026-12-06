@@ -61,6 +61,14 @@ internal class Area(val box: Box) {
         }
     }
 
+    /** Column number [n] of the area, counted from 0 in the order of [forEach], as a [Columns.key]. */
+    fun nth(n: Int): Long {
+        require(n in 0..<size) { "An area of $size columns has no column $n" }
+        var index = bits.nextSetBit(0)
+        repeat(n) { index = bits.nextSetBit(index + 1) }
+        return Columns.key(box.minX + index % box.width, box.minZ + index / box.width)
+    }
+
     /**
      * The column nearest to the mean of the columns, as a [Columns.key], so that it lies in the area even where the
      * area curves around its mean; null when there is none.

@@ -7,11 +7,13 @@ import dev.versatia.lifecycle.AutoInvoke
 import dev.versatia.messages.Messages
 import dev.versatia.regions.config.RegionDefinition
 import dev.versatia.regions.config.RegionSettings
+import dev.versatia.regions.geometry.Area
 import dev.versatia.regions.geometry.Grid
 import dev.versatia.regions.storage.GridFile
 import dev.versatia.task.PluginScope
 import dev.versatia.worldOrNull
 import java.nio.file.Path
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.io.path.deleteIfExists
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -22,6 +24,12 @@ import org.bukkit.World
 /** A layer of a world: its grid and its regions. */
 internal class Layer(val name: String, val grid: Grid, val regions: Map<String, RegionImpl>) {
     operator fun get(x: Int, z: Int) = grid[x, z]?.let(regions::getValue)
+
+    /** The areas of the grid asked for so far, by region; the grid never changes, a changed one comes with a new layer. */
+    private val areas = ConcurrentHashMap<String, Area>()
+
+    /** The columns of region [id], null when none lies in it. */
+    fun areaOf(id: String): Area? = areas[id] ?: grid.areaOf(id)?.let { areas.putIfAbsent(id, it) ?: it }
 }
 
 /** A region with the world and the layer it belongs to. */

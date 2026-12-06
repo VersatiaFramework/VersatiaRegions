@@ -13,8 +13,8 @@ internal class RegionImpl(val definition: RegionDefinition, private val names: (
 
     operator fun contains(key: String) = key in definition.values
 
-    fun <T : Any> value(key: String, type: KClass<T>): T {
-        val value = definition.values.getValue(key)
+    override fun <T : Any> value(key: String, type: KClass<T>): T? {
+        val value = definition.values[key] ?: return null
         val read = when {
             type.isInstance(value) -> value
             value is Number && type == Double::class -> value.toDouble()

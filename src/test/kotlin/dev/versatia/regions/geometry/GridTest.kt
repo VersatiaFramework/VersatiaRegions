@@ -51,4 +51,17 @@ class GridTest {
         assertTrue(grid.isBorder(0, 3) && grid.isBorder(4, 3) && grid.isBorder(5, 3))
         assertFalse(grid.isBorder(2, 3) || grid.isBorder(7, 3) || grid.isBorder(20, 20))
     }
+
+    @Test
+    fun `the columns of an area are numbered in the order they are walked`() {
+        val area = Grid.EMPTY.edit {
+            this[-3, 7] = "vayron"
+            this[40, -2] = "vayron"
+            this[5, 5] = "vayron"
+        }.areaOf("vayron")!!
+        val walked = ArrayList<Long>()
+        area.forEach { x, z -> walked += Columns.key(x, z) }
+        assertEquals(walked, (0..<area.size).map(area::nth))
+        assertEquals(setOf(Columns.key(-3, 7), Columns.key(40, -2), Columns.key(5, 5)), walked.toSet())
+    }
 }

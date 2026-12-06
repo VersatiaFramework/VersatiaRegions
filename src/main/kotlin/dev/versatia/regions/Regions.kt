@@ -1,5 +1,6 @@
 package dev.versatia.regions
 
+import kotlin.random.Random
 import kotlin.reflect.KClass
 import net.kyori.adventure.text.Component
 import org.bukkit.Location
@@ -19,7 +20,29 @@ interface Regions {
 
     /** The region [id] names, in any world and layer; null when there is none. */
     fun regionOrNull(id: String): Region?
+
+    /** The columns region [id] covers now, in its world; null when there is no such region or it has no column. */
+    fun areaOrNull(id: String): RegionArea?
 }
+
+/** The columns one region covers, as they were when it was asked for: later changes of the shape do not reach it. Any thread. */
+interface RegionArea {
+    val region: Region
+
+    val world: World
+
+    /** The number of its columns, at least 1. */
+    val columns: Int
+
+    /** Whether the column ([x], [z]) of [world] belongs to it. */
+    fun contains(x: Int, z: Int): Boolean
+
+    /** One of its columns, each as likely as any other. */
+    fun randomColumn(random: Random = Random.Default): RegionColumn
+}
+
+/** The column ([x], [z]) of [world]. */
+data class RegionColumn(val world: World, val x: Int, val z: Int)
 
 /** The regions one column lies in, one per layer. */
 interface RegionStack {
@@ -49,4 +72,13 @@ interface Region {
 
     /** Its name as players read it, from messages/regions.yml. */
     val name: Component
+
+    /**
+     * Its own value [key] of regions.yml, null when it sets none, whatever the regions of other layers set; a whole
+     * number is also read as a [Long] or a [Double]. Fails naming the value when it is not a [type].
+     */
+    fun <T : Any> value(key: String, type: KClass<T>): T?
 }
+
+/** The region's own value [key]: `region.value<Long>("monster-packs")`. See [Region.value]. */
+inline fun <reified T : Any> Region.value(key: String) = value(key, T::class)

@@ -6,6 +6,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import net.kyori.adventure.text.Component
 
@@ -43,6 +44,21 @@ class RegionStackTest {
         assertEquals("gate", at(1).value<String>("respawn"))
         assertEquals(false, at(1).value<Boolean>("duel"))
         assertNull(at(3).value<Boolean>("duel"))
+    }
+
+    @Test
+    fun `a region's own value ignores the other layers`() {
+        assertEquals(5L, vayron.value<Long>("level"))
+        assertNull(spot.value<Long>("level"))
+        assertEquals(false, spot.value<Boolean>("duel"))
+    }
+
+    @Test
+    fun `a layer gives the area of a region once, null for a region without columns`() {
+        val lands = layers.first()
+        assertEquals(5, lands.areaOf("vayron")!!.size)
+        assertSame(lands.areaOf("vayron"), lands.areaOf("vayron"))
+        assertNull(lands.areaOf("nowhere"))
     }
 
     @Test
