@@ -9,11 +9,14 @@ import dev.versatia.regions.config.RegionDefinition
 import dev.versatia.regions.config.RegionSettings
 import dev.versatia.regions.geometry.Area
 import dev.versatia.regions.geometry.Grid
+import dev.versatia.regions.geometry.NestedLayer
+import dev.versatia.regions.geometry.Nesting
 import dev.versatia.regions.storage.GridFile
 import dev.versatia.task.PluginScope
 import dev.versatia.worldOrNull
 import java.nio.file.Path
 import java.util.concurrent.ConcurrentHashMap
+import java.util.logging.Logger
 import kotlin.io.path.deleteIfExists
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -21,8 +24,8 @@ import net.kyori.adventure.text.Component
 import org.bukkit.Bukkit
 import org.bukkit.World
 
-/** A layer of a world: its grid and its regions. */
-internal class Layer(val name: String, val grid: Grid, val regions: Map<String, RegionImpl>) {
+/** A layer of a world: its grid, its regions and, for a layer drawn only within a region, that region's id. */
+internal class Layer(val name: String, val grid: Grid, val regions: Map<String, RegionImpl>, val parent: String? = null) {
     operator fun get(x: Int, z: Int) = grid[x, z]?.let(regions::getValue)
 
     /** The areas of the grid asked for so far, by region; the grid never changes, a changed one comes with a new layer. */
@@ -30,6 +33,14 @@ internal class Layer(val name: String, val grid: Grid, val regions: Map<String, 
 
     /** The columns of region [id], null when none lies in it. */
     fun areaOf(id: String): Area? = areas[id] ?: grid.areaOf(id)?.let { areas.putIfAbsent(id, it) ?: it }
+}
+
+/** The columns a layer drawn within region [parent] may hold: those [grid] gives that region. */
+internal class Bounds(val parent: String, private val grid: Grid) {
+    fun allows(x: Int, z: Int) = grid[x, z] == parent
+
+    /** Whether the parent's columns are still those of these bounds. */
+    fun sameAs(other: Bounds?) = other != null && other.parent == parent && other.grid === grid
 }
 
 /** A region with the world and the layer it belongs to. */
@@ -41,7 +52,7 @@ internal class RegionPlace(val world: String, val layer: Layer, val region: Regi
  * and once more when the plugin stops or reloads.
  */
 @LocalBean
-internal class RegionIndex(private val plugin: RegionsPlugin, private val settings: RegionSettings, private val messages: Messages, private val scope: PluginScope) {
+internal class RegionIndex(private val plugin: RegionsPlugin, private val settings: RegionSettings, private val messages: Messages, private val scope: PluginScope, private val logger: Logger) {
     /** Per world name, its layers, outermost first. */
     @Volatile
     var worlds = emptyMap<String, List<Layer>>()
@@ -73,12 +84,41 @@ internal class RegionIndex(private val plugin: RegionsPlugin, private val settin
                     "Region grid \"$file\" holds the regions ${unknown.joinToString { "\"$it\"" }}, which layer \"worlds.$name.${layer.name}\" of regions.yml lacks; " +
                         "add them there, then remove their columns with /regions delete if they are not wanted"
                 }
-                Layer(layer.name, grid, layer.regions.mapValues { (_, region) -> RegionImpl(region, ::nameOf) })
-            }
+                Layer(layer.name, grid, layer.regions.mapValues { (_, region) -> RegionImpl(region, ::nameOf) }, settings.parents[name]?.get(layer.name))
+            }.also { checkParents(name, it) }
         }
         // Regions being created outlive a reload, unless regions.yml has one of their id or lost their layer meanwhile
         unsaved.entries.removeIf { (id, at) -> locate(id) != null || layerOf(at.first, at.second) == null }
         for ((id, at) in unsaved) add(at.first, at.second, id)
+    }
+
+    /** Fails on a parent that is not of an outer layer; only warns of columns outside their parent, not to lose any over a typo. */
+    private fun checkParents(world: String, layers: List<Layer>) {
+        for ((position, layer) in layers.withIndex()) {
+            val parent = layer.parent ?: continue
+            val at = layers.indexOfFirst { parent in it.regions }
+            check(at < position) { "Value at \"parents.$world.${layer.name}\" is \"$parent\", which is a region of no layer before \"${layer.name}\"" }
+            if (at < 0) {
+                logger.warning("The layer \"${layer.name}\" of \"$world\" is drawn within \"$parent\", which is no region now; nothing can be painted in it")
+                continue
+            }
+            val outside = Nesting.within(layer.grid, layers[at].grid, parent).lost.values.sum()
+            if (outside > 0) logger.warning("The layer \"${layer.name}\" of \"$world\" has $outside columns outside \"$parent\"; the next change of \"$parent\" removes them")
+        }
+    }
+
+    /** The layers of [world] as [Nesting] takes them. */
+    fun nestedLayers(world: String) = worlds[world].orEmpty().map { NestedLayer(it.name, it.grid, it.parent) }
+
+    /** The columns [layer] of [world] has to stay within; null for a layer without parent. */
+    fun boundsOf(world: String, layer: String): Bounds? {
+        val parent = layerOf(world, layer)?.parent ?: return null
+        return Bounds(parent, worlds[world].orEmpty().firstOrNull { parent in it.regions }?.grid ?: Grid.EMPTY)
+    }
+
+    /** Makes [layer] of [world] a layer drawn within [parent], or anywhere for null; regions.yml must say so too. Server thread only. */
+    fun setParent(world: String, layer: String, parent: String?) {
+        worlds = worlds.mapValues { (name, layers) -> if (name != world) layers else layers.map { if (it.name == layer) Layer(it.name, it.grid, it.regions, parent) else it } }
     }
 
     /** Where region [id] is: its world and its layer, null when regions.yml has no such region. */
@@ -151,12 +191,12 @@ internal class RegionIndex(private val plugin: RegionsPlugin, private val settin
     }
 
     private fun changeRegions(world: String, layer: String, change: (Map<String, RegionImpl>) -> Map<String, RegionImpl>) {
-        worlds = worlds.mapValues { (name, layers) -> if (name != world) layers else layers.map { if (it.name == layer) Layer(it.name, it.grid, change(it.regions)) else it } }
+        worlds = worlds.mapValues { (name, layers) -> if (name != world) layers else layers.map { if (it.name == layer) Layer(it.name, it.grid, change(it.regions), it.parent) else it } }
     }
 
     /** Puts [grid] in place of the grid of [layer] of [world] and saves it in the background. Server thread only. */
     fun replace(world: String, layer: String, grid: Grid) {
-        worlds = worlds.mapValues { (name, layers) -> if (name != world) layers else layers.map { if (it.name == layer) Layer(it.name, grid, it.regions) else it } }
+        worlds = worlds.mapValues { (name, layers) -> if (name != world) layers else layers.map { if (it.name == layer) Layer(it.name, grid, it.regions, it.parent) else it } }
         val file = fileOf(VersatiaEngine.worldOrNull(world) ?: return, layer)
         changed[world to layer] = file
         scope.launch(Dispatchers.IO) { save(world, layer, file) }

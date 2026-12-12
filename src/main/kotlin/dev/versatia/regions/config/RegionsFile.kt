@@ -42,8 +42,14 @@ internal class RegionsFile(plugin: RegionsPlugin) {
         yaml.createSection(path, layers.toMap())
     }
 
-    /** Removes the layer [layer] of [world]. */
-    fun removeLayer(world: String, layer: String) = change(regions) { it.set("worlds.$world.$layer", null) }
+    /** Removes the layer [layer] of [world], its parent included. */
+    fun removeLayer(world: String, layer: String) = change(regions) {
+        it.set("worlds.$world.$layer", null)
+        it.set("parents.$world.$layer", null)
+    }
+
+    /** Sets the region [layer] of [world] is drawn within, removing it for null. */
+    fun setParent(world: String, layer: String, parent: String?) = change(regions) { it.set("parents.$world.$layer", parent) }
 
     /** [section] as nested maps, in the order of its keys. */
     private fun asMap(section: ConfigurationSection): Map<String, Any?> = section.getKeys(false).associateWith { key ->

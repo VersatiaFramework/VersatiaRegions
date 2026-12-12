@@ -31,9 +31,9 @@ import org.bukkit.entity.Player
  * stands in, `show [layer]`, their borders (`hide`), `create <layer> <region>`, `edit <region>` (the region's menu), `tp
  * <region>`, to its middle, `delete <region> [confirm]` and `clear`, which the chat suggests, and those the menu and other
  * messages click or put into the chat box, which it does not (see [HiddenSubcommands]): layers (`layer create <layer>
- * [position]`, asking where while none is given, `layer insert <world> <position> <layer>`, `layer delete <layer>`), a
+ * [position]`, asking where while none is given, `layer parent <layer> <region|none>`, `layer insert <world> <position> <layer>`, `layer delete <layer>`), a
  * region's name and values (`name <region> [name]`, `set <region> <key> <value>`, `unset <region> <key>`), its area (`area
- * <region>`, `stop`, `resolve new|existing`) and `import <file>`, which paints regions where the blocks of an import file
+ * <region>`, `stop`, `resolve new|existing|confirm`) and `import <file>`, which paints regions where the blocks of an import file
  * lie under a map (see [MarkerImporter]). Registered only while the CommandAPI plugin is on the server.
  */
 @ConditionalOnPlugin("CommandAPI")
@@ -59,6 +59,12 @@ internal object RegionsCommand {
                     integerArgument("position", min = 0)
                     stringArgument("layer")
                     anyExecutor { sender, args -> catalog.insertLayer(sender, args["world"] as String, args["position"] as Int, args["layer"] as String) }
+                }
+                subcommand("parent") {
+                    stringArgument("layer") { replaceSuggestions(layers) }
+                    stringArgument("region") { replaceSuggestions(ArgumentSuggestions.stringCollection { index.ids + "none" }) }
+                    multiLiteralArgument("confirmation", "confirm", optional = true)
+                    playerExecutor { player, args -> catalog.setParent(player, args["layer"] as String, args["region"] as String, confirmed = args["confirmation"] != null) }
                 }
                 subcommand("delete") {
                     stringArgument("layer") { replaceSuggestions(layers) }
@@ -117,8 +123,10 @@ internal object RegionsCommand {
                 anyExecutor { sender, args -> importer.start(sender, args["file"] as String) }
             }
             subcommand("resolve") {
-                multiLiteralArgument("side", "new", "existing")
-                playerExecutor { player, args -> painter.resolve(player, cutExisting = args["side"] == "existing") }
+                multiLiteralArgument("side", "new", "existing", "confirm")
+                playerExecutor { player, args ->
+                    if (args["side"] == "confirm") painter.confirm(player) else painter.resolve(player, cutExisting = args["side"] == "existing")
+                }
             }
         }
 

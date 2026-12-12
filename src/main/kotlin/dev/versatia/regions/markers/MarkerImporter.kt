@@ -6,6 +6,7 @@ import dev.versatia.messages.Messages
 import dev.versatia.regions.RegionIndex
 import dev.versatia.regions.RegionsPlugin
 import dev.versatia.regions.config.RegionsFile
+import dev.versatia.regions.editor.RegionNesting
 import dev.versatia.regions.editor.render.OutlineRenderer
 import dev.versatia.regions.event.RegionShapesChangedEvent
 import dev.versatia.regions.geometry.Columns
@@ -48,6 +49,7 @@ internal class MarkerImporter(
     private val text: Text,
     private val logger: Logger,
     private val scope: PluginScope,
+    private val nesting: RegionNesting,
 ) {
     private val folder = plugin.dataFolder.resolve(FOLDER)
     private var running: Job? = null
@@ -165,6 +167,18 @@ internal class MarkerImporter(
                 else messages["import.unmarked-within"].send(sender, arg("block", block.key.key), arg("columns", columns), arg("region", within.id))
             }
             putColumns(world, layer.name) { harvest.gridOf(position, it) }
+        }
+        keepWithinParents(sender, world.name)
+    }
+
+    /** Cuts the layers drawn within a region to it, the outermost first, once every layer has its imported columns. */
+    private fun keepWithinParents(sender: CommandSender, world: String) {
+        for (layer in index.worlds[world].orEmpty()) {
+            val parent = layer.parent ?: continue
+            val outer = index.locate(parent) ?: continue
+            for ((id, columns) in nesting.apply(world, outer.layer.name, setOf(parent))) {
+                messages["import.outside-parent"].send(sender, arg("id", id), arg("columns", columns))
+            }
         }
     }
 

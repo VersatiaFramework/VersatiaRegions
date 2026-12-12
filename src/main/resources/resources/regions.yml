@@ -6,6 +6,12 @@
 # /regions delete, which write this file; they paint the shapes in game, kept in the world's folder,
 # VersatiaRegions/regions/.
 worlds: {}
+# Layers drawn only within one region of an outer layer: per world, per layer, the region's id. What the region loses,
+# the layer loses with it, for good. Set with /regions layer parent <layer> <region|none>.
+parents: {}
+#parents:
+#  karhan:
+#    city-places: talmeria-city
 #worlds:
 #  karhan:
 #    lands:

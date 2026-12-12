@@ -254,15 +254,17 @@ internal class RegionEditor(
         val saved = draft.saved
         val grid = place.layer.grid
         val region = arg("region", place.region.name)
+        val bounds = index.boundsOf(place.world, place.layer.name)
         previews.remove(player.uniqueId)?.cancel()
         previews[player.uniqueId] = scope.launch {
             delay(PREVIEW_DELAY)
-            val painted = withContext(Dispatchers.Default) { Painting.fill(grid, id, outline, saved) }
+            val painted = withContext(Dispatchers.Default) { Painting.fill(grid, id, outline, saved) { x, z -> bounds?.allows(x, z) != false } }
             val bar = when (painted) {
                 is Painted.Shape if !painted.closed -> messages["editor.outline-open"].get(region, arg("columns", outline.size))
                 is Painted.Shape if painted.overlaps.isEmpty() -> messages["editor.outline"].get(region, arg("columns", painted.area.size))
                 is Painted.Shape -> messages["editor.outline-covering"].get(region, arg("columns", painted.area.size), arg("covered", painted.overlaps.values.sum()))
                 Painted.Empty -> messages["editor.outline-empty"].get(region)
+                Painted.Outside -> messages["editor.outline-outside"].get(region)
                 is Painted.TooLarge -> messages["editor.outline-too-large"].get(region)
             }
             player.sendActionBar(bar)

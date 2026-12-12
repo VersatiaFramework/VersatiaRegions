@@ -45,6 +45,13 @@ editor:
   empty-outline: "<negative>There is no outline to write yet. <hint>Right click columns to draw one.</hint>"
   too-large: "<negative>The fill would cover {columns} columns, too many to work out."
   changed: "<negative>The regions of the layer changed meanwhile; fill again."
+  # A layer drawn within a region, {parent} its name: nothing of the shape lies in it
+  outside-parent: "<negative>{region} can only be drawn within {parent}, and nothing of the shape lies there."
+  outline-outside: "<warning><label>Outline of {region}:</label> wholly outside the region its layer is drawn within"
+  # A change that takes columns from regions drawn within, {regions} each with the number of columns
+  nested-loss: "<warning>Regions drawn within would lose columns for good: {regions}. <click:run_command:'/regions resolve confirm'>Do it</click> <hint>within a minute</hint>"
+  nested-cut: "<warning>Columns removed from the regions drawn within: {regions}."
+  delete-nested: "<warning>The regions drawn within it lose these columns for good: {regions}."
   # /regions delete
   delete-confirm: "<warning>This deletes {region}, its {columns} columns and its values. <click:run_command:'/regions delete {id} confirm'>Delete it</click>"
   # The same, for the last region of its layer: {layer} is the layer
@@ -72,6 +79,11 @@ layer:
   unknown-world: "<negative>No world {world} is loaded."
   not-empty: "<negative>The layer {name} still has the regions {regions}; delete them first with <accent>/regions delete</accent>."
   deleted: "<positive>The layer {name} of {world} is deleted."
+  # /regions layer parent: {name} is a layer, {region} a region's name, {id} its id, {columns} a number of columns
+  parent-set: "<positive>The layer {name} is drawn within {region} now; {columns} columns outside it were removed."
+  parent-none: "<positive>The layer {name} is drawn anywhere now."
+  parent-confirm: "<warning>{columns} columns of the layer {name} lie outside {region} and would be removed for good. <click:run_command:'/regions layer parent {name} {id} confirm'>Do it</click>"
+  parent-not-outer: "<negative>{region} is no region of a layer before {name}, so {name} cannot be drawn within it."
   file-taken: "<negative>The file {file} holds regions of an earlier layer {name}; move it away or name the layer otherwise."
 
 # /regions name, set, unset and tp: {region} is a region's name, {id} its id, {key} and {value} one of its values
@@ -102,6 +114,8 @@ list:
   # A region being created, not saved before its first fill
   region-unsaved: "<neutral>    <click:run_command:'/regions edit {id}'>{id}</click> <hint>being created, not saved yet</hint>"
   no-regions: "<neutral>    <hint>no regions</hint>"
+  # Under the name of a layer drawn only within a region, {id} that region's id
+  parent: "<neutral>    <hint>drawn within {id}</hint>"
   empty: '<neutral>regions.yml defines no world yet. <hint>Add a layer to yours with <accent>/regions layer create \<layer></accent>.</hint>'
 
 # /regions edit, the menu of a region: {region} is its name, {id} its id, {key} and {value} one of its values; each
@@ -142,6 +156,7 @@ import:
   region-none: "<warning>   <label>{id}:</label> no block marks it, so it was not added"
   unmarked: "<neutral>   <hint>{block} marks no region: {columns} columns</hint>"
   unmarked-within: "<neutral>   <hint>{block} marks no region within {region}: {columns} columns</hint>"
+  outside-parent: "<warning>   <label>{id}:</label> {columns} columns outside the parent region were removed"
   done: "<positive>The regions of {world} are imported from {chunks} chunks in {seconds} s. <hint>{skipped} chunks were not generated and stay as they are.</hint>"
 
 # The sign at the middle of each region a builder sees, where /regions tp takes them: four lines, the region and its layer

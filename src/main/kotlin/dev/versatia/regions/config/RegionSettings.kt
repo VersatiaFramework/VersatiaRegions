@@ -20,8 +20,22 @@ internal class RegionSettings {
     @Value("worlds", file = FILE, mapper = WorldDefinitions::class)
     var worlds = emptyMap<String, List<LayerDefinition>>()
 
+    /** Per world name, the layers drawn only within a region of an outer layer, each with that region's id. */
+    @Value("parents", file = FILE, mapper = ParentDefinitions::class)
+    var parents = emptyMap<String, Map<String, String>>()
+
     companion object {
         const val FILE = "regions.yml"
+    }
+}
+
+/** `parents`: per world name, per layer name, the id of the region the layer is drawn within. */
+internal object ParentDefinitions : SectionMapper<Map<String, Map<String, String>>>() {
+    override fun map(section: ConfigurationSection): Map<String, Map<String, String>> = section.getKeys(false).associateWith { world ->
+        val layers = section.getConfigurationSectionOrThrow(world)
+        layers.getKeys(false).associateWith { layer ->
+            layers.getString(layer) ?: throw ConfigurationValueException("Value at \"${layers.pathOf(layer)}\" is no region id")
+        }
     }
 }
 
