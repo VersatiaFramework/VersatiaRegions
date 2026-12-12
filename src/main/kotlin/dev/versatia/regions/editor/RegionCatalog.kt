@@ -57,7 +57,7 @@ internal class RegionCatalog(
         if (index.layerOf(world, layer) == null) return createLayer(player, layer, null, id)
         // A region drawn within one that was deleted still names it: the new one must lie in a layer before theirs
         val layers = index.worlds[world].orEmpty()
-        val within = layers.drop(layers.indexOfFirst { it.name == layer }).flatMap { it.regions.values }.firstOrNull { it.definition.parent == id }
+        val within = layers.take(layers.indexOfFirst { it.name == layer } + 1).flatMap { it.regions.values }.firstOrNull { it.definition.parent == id }
         if (within != null) return messages["parent.not-outer"].send(player, arg("parent", id), arg("region", within.name))
         index.addUnsaved(world, layer, id)
         messages["editor.created"].send(player, arg("name", id), arg("layer", layer))
