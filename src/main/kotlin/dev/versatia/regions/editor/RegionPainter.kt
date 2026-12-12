@@ -49,8 +49,8 @@ internal class RegionPainter(
     private val nesting: RegionNesting,
 ) {
     /**
-     * A shape waiting for its builder: to choose which side to cut ([cutExisting] null), or to confirm that regions of
-     * layers drawn within lose columns.
+     * A shape waiting for its builder: to choose which side to cut ([cutExisting] null), or to confirm that regions drawn
+     * within lose columns.
      */
     private class Choice(val region: String, val grid: Grid, val shape: Area, val overlaps: Set<String>, val cutExisting: Boolean?, val until: TimeSource.Monotonic.ValueTimeMark)
 
@@ -67,7 +67,7 @@ internal class RegionPainter(
         val draft = drafts[target]
         val outline = draft.snapshot()
         val saved = draft.saved
-        val bounds = index.boundsOf(place.world, place.layer.name)
+        val bounds = index.boundsOf(target)
         choices.remove(player.uniqueId)
         scope.launch {
             val painted = withContext(Dispatchers.Default) { Painting.fill(grid, target, outline, saved, bounds.filter()) }
@@ -154,7 +154,7 @@ internal class RegionPainter(
     private suspend fun commit(player: Player, place: RegionPlace, grid: Grid, shape: Area, overlaps: Set<String>, cutExisting: Boolean, confirmed: Boolean = false) {
         val target = place.region.id
         // The parent may have changed while the builder was choosing
-        val bounds = index.boundsOf(place.world, place.layer.name)
+        val bounds = index.boundsOf(target)
         val (kept, painted, broken) = withContext(Dispatchers.Default) {
             val kept = Painting.cut(shape, bounds.filter())
             val painted = Painting.apply(grid, target, kept, cutExisting)
@@ -164,7 +164,7 @@ internal class RegionPainter(
         val (columns, border) = withContext(Dispatchers.Default) { (painted.areaOf(target)?.size ?: 0) to painted.borderOf(target) }
         val layers = index.nestedLayers(place.world)
         val lost = withContext(Dispatchers.Default) { lossOf(layers, place.layer.name, painted, overlaps + target) }
-        if (!isCurrent(place, grid) || bounds != null && !bounds.sameAs(index.boundsOf(place.world, place.layer.name))) return messages["editor.changed"].send(player)
+        if (!isCurrent(place, grid) || bounds != null && !bounds.sameAs(index.boundsOf(target))) return messages["editor.changed"].send(player)
         if (lost.isNotEmpty() && !confirmed) {
             choices[player.uniqueId] = Choice(target, grid, kept, overlaps, cutExisting, TimeSource.Monotonic.markNow() + CHOICE)
             return hidden.send(player, messages["editor.nested-loss"], arg("regions", listOfLost(lost)))
@@ -172,6 +172,7 @@ internal class RegionPainter(
         // A region being created is written into regions.yml with its first columns
         if (columns > 0 && index.isUnsaved(target)) {
             file.add(place.world, place.layer.name, target)
+            index.locate(target)?.region?.definition?.parent?.let { file.setParent(target, it) }
             index.save(target)
         }
         // The outline goes on from the new shape, so that the builder keeps editing it
@@ -185,9 +186,9 @@ internal class RegionPainter(
         }
     }
 
-    /** What the regions of layers drawn within would lose if [layer] got [grid], by region. */
+    /** What the regions drawn within would lose if [layer] got [grid], by region. */
     private fun lossOf(layers: List<NestedLayer>, layer: String, grid: Grid, regions: Set<String>): Map<String, Int> {
-        val changed = layers.map { if (it.name == layer) NestedLayer(layer, grid, it.parent) else it }
+        val changed = layers.map { if (it.name == layer) NestedLayer(layer, grid, it.parents) else it }
         return Nesting.cascade(changed, layer, regions).values.flatMap { it.lost.entries }.associate { it.key to it.value }
     }
 

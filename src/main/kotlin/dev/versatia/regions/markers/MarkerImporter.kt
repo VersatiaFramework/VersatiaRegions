@@ -171,13 +171,16 @@ internal class MarkerImporter(
         keepWithinParents(sender, world.name)
     }
 
-    /** Cuts the layers drawn within a region to it, the outermost first, once every layer has its imported columns. */
+    /** Cuts the regions drawn within another one to it, the outer layers first, once every layer has its imported columns. */
     private fun keepWithinParents(sender: CommandSender, world: String) {
-        for (layer in index.worlds[world].orEmpty()) {
-            val parent = layer.parent ?: continue
-            val outer = index.locate(parent) ?: continue
-            for ((id, columns) in nesting.apply(world, outer.layer.name, setOf(parent))) {
-                messages["import.outside-parent"].send(sender, arg("id", id), arg("columns", columns))
+        for (name in index.worlds[world].orEmpty().map { it.name }) {
+            val parents = index.layerOf(world, name)?.regions?.values.orEmpty().mapNotNullTo(HashSet()) { it.definition.parent }
+            for (outer in index.worlds[world].orEmpty()) {
+                val here = parents.filterTo(HashSet()) { it in outer.regions }
+                if (here.isEmpty()) continue
+                for ((id, columns) in nesting.apply(world, outer.name, here)) {
+                    messages["import.outside-parent"].send(sender, arg("id", id), arg("columns", columns))
+                }
             }
         }
     }

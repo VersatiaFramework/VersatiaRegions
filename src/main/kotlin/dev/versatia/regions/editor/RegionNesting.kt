@@ -9,7 +9,7 @@ import dev.versatia.regions.event.RegionShapesChangedEvent
 import dev.versatia.regions.geometry.Nesting
 import dev.versatia.worldOrNull
 
-/** Cuts the layers drawn within a region after that region's columns changed. Server thread only. */
+/** Cuts the regions drawn within a region after that region's columns changed. Server thread only. */
 @LocalBean
 internal class RegionNesting(
     private val index: RegionIndex,
@@ -18,7 +18,7 @@ internal class RegionNesting(
     private val tracker: RegionTracker,
 ) {
     /**
-     * Cuts every layer of [world] drawn within one of [regions] of layer [layer], whose new grid [index] already has,
+     * Cuts every region of [world] drawn within one of [regions] of layer [layer], whose new grid [index] already has,
      * and those within them in turn; returns the number of columns each region lost. The cut columns are gone for good.
      */
     fun apply(world: String, layer: String, regions: Set<String>): Map<String, Int> {

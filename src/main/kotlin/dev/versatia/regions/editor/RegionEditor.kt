@@ -254,7 +254,7 @@ internal class RegionEditor(
         val saved = draft.saved
         val grid = place.layer.grid
         val region = arg("region", place.region.name)
-        val bounds = index.boundsOf(place.world, place.layer.name)
+        val bounds = index.boundsOf(id)
         previews.remove(player.uniqueId)?.cancel()
         previews[player.uniqueId] = scope.launch {
             delay(PREVIEW_DELAY)

@@ -8,8 +8,11 @@ import dev.versatia.util.config.getConfigurationSectionOrThrow
 import dev.versatia.util.config.pathOf
 import org.bukkit.configuration.ConfigurationSection
 
-/** A region of regions.yml: its layer, where it is written and the values plugins read from it. */
-internal data class RegionDefinition(val id: String, val layer: String, val path: String, val values: Map<String, Any>)
+/**
+ * A region of regions.yml: its layer, where it is written, the values plugins read from it and, for a region drawn only
+ * within another one, that region's id.
+ */
+internal data class RegionDefinition(val id: String, val layer: String, val path: String, val values: Map<String, Any>, val parent: String? = null)
 
 /** A layer of a world, its regions in the order of the file. */
 internal data class LayerDefinition(val name: String, val regions: Map<String, RegionDefinition>)
@@ -20,22 +23,20 @@ internal class RegionSettings {
     @Value("worlds", file = FILE, mapper = WorldDefinitions::class)
     var worlds = emptyMap<String, List<LayerDefinition>>()
 
-    /** Per world name, the layers drawn only within a region of an outer layer, each with that region's id. */
+    /** The regions drawn only within a region of an outer layer: the id of each with that of its parent. */
     @Value("parents", file = FILE, mapper = ParentDefinitions::class)
-    var parents = emptyMap<String, Map<String, String>>()
+    var parents = emptyMap<String, String>()
 
     companion object {
         const val FILE = "regions.yml"
     }
 }
 
-/** `parents`: per world name, per layer name, the id of the region the layer is drawn within. */
-internal object ParentDefinitions : SectionMapper<Map<String, Map<String, String>>>() {
-    override fun map(section: ConfigurationSection): Map<String, Map<String, String>> = section.getKeys(false).associateWith { world ->
-        val layers = section.getConfigurationSectionOrThrow(world)
-        layers.getKeys(false).associateWith { layer ->
-            layers.getString(layer) ?: throw ConfigurationValueException("Value at \"${layers.pathOf(layer)}\" is no region id")
-        }
+/** `parents`: per region id, the id of the region it is drawn within. */
+internal object ParentDefinitions : SectionMapper<Map<String, String>>() {
+    override fun map(section: ConfigurationSection): Map<String, String> = section.getKeys(false).associateWith { id ->
+        section.getString(id)?.takeUnless { section.isConfigurationSection(id) }
+            ?: throw ConfigurationValueException("Value at \"${section.pathOf(id)}\" is no region id")
     }
 }
 

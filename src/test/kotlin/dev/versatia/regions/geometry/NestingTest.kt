@@ -11,22 +11,21 @@ class NestingTest {
         grid.edit { for (x in minX..maxX) for (z in 0..9) this[x, z] = region }
 
     @Test
-    fun `columns outside the parent are lost, counted per region`() {
-        val outer = filled(0, 9, "city")
-        val inner = filled(10, 19, "docks", filled(0, 9, "market"))
-        val clipped = Nesting.within(inner, outer, "city")
-        assertEquals(mapOf("docks" to 100), clipped.lost)
-        assertEquals(setOf("market"), clipped.grid.regions)
-        assertSame(clipped.grid, Nesting.within(clipped.grid, outer, "city").grid)
+    fun `each region keeps to its own parent, others stay anywhere`() {
+        val outer = filled(10, 19, "docks", filled(0, 9, "city"))
+        val inner = filled(20, 29, "camp", filled(10, 19, "pier", filled(0, 9, "market")))
+        val clipped = Nesting.within(inner, outer, mapOf("market" to "docks", "pier" to "docks"))
+        assertEquals(mapOf("market" to 100), clipped.lost)
+        assertEquals(setOf("pier", "camp"), clipped.grid.regions)
+        assertSame(clipped.grid, Nesting.within(clipped.grid, outer, mapOf("pier" to "docks")).grid)
     }
 
     @Test
-    fun `a change goes down through every layer drawn within`() {
+    fun `a change goes down through every region drawn within`() {
         val layers = listOf(
-            NestedLayer("places", filled(0, 4, "city"), null),
-            NestedLayer("quarters", filled(0, 9, "market"), "city"),
-            NestedLayer("stalls", filled(3, 9, "stall"), "market"),
-            NestedLayer("other", filled(0, 9, "forest"), null),
+            NestedLayer("places", filled(0, 4, "city")),
+            NestedLayer("quarters", filled(10, 19, "camp", filled(0, 9, "market")), mapOf("market" to "city")),
+            NestedLayer("stalls", filled(3, 9, "stall"), mapOf("stall" to "market")),
         )
         val cut = Nesting.cascade(layers, "places", setOf("city"))
         assertEquals(listOf("quarters", "stalls"), cut.keys.toList())
@@ -35,8 +34,8 @@ class NestingTest {
     }
 
     @Test
-    fun `a parent with no column left empties the layers within`() {
-        val layers = listOf(NestedLayer("places", Grid.EMPTY, null), NestedLayer("quarters", filled(0, 9, "market"), "city"))
+    fun `a parent with no column left empties its children`() {
+        val layers = listOf(NestedLayer("places", Grid.EMPTY), NestedLayer("quarters", filled(0, 9, "market"), mapOf("market" to "city")))
         assertTrue(Nesting.cascade(layers, "places", setOf("city")).getValue("quarters").grid.regions.isEmpty())
     }
 

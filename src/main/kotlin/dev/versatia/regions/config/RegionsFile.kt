@@ -20,7 +20,10 @@ internal class RegionsFile(plugin: RegionsPlugin) {
 
     /** Removes region [id] of [layer] of [world], its values included, and its name. */
     fun remove(world: String, layer: String, id: String) {
-        change(regions) { it.set(pathOf(world, layer, id), null) }
+        change(regions) {
+            it.set(pathOf(world, layer, id), null)
+            it.set("parents.$id", null)
+        }
         setName(id, null)
     }
 
@@ -42,14 +45,11 @@ internal class RegionsFile(plugin: RegionsPlugin) {
         yaml.createSection(path, layers.toMap())
     }
 
-    /** Removes the layer [layer] of [world], its parent included. */
-    fun removeLayer(world: String, layer: String) = change(regions) {
-        it.set("worlds.$world.$layer", null)
-        it.set("parents.$world.$layer", null)
-    }
+    /** Removes the layer [layer] of [world]. */
+    fun removeLayer(world: String, layer: String) = change(regions) { it.set("worlds.$world.$layer", null) }
 
-    /** Sets the region [layer] of [world] is drawn within, removing it for null. */
-    fun setParent(world: String, layer: String, parent: String?) = change(regions) { it.set("parents.$world.$layer", parent) }
+    /** Sets the region that region [id] is drawn within, removing it for null. */
+    fun setParent(id: String, parent: String?) = change(regions) { it.set("parents.$id", parent) }
 
     /** [section] as nested maps, in the order of its keys. */
     private fun asMap(section: ConfigurationSection): Map<String, Any?> = section.getKeys(false).associateWith { key ->

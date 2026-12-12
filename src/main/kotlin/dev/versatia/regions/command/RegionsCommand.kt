@@ -31,7 +31,7 @@ import org.bukkit.entity.Player
  * stands in, `show [layer]`, their borders (`hide`), `create <layer> <region>`, `edit <region>` (the region's menu), `tp
  * <region>`, to its middle, `delete <region> [confirm]` and `clear`, which the chat suggests, and those the menu and other
  * messages click or put into the chat box, which it does not (see [HiddenSubcommands]): layers (`layer create <layer>
- * [position]`, asking where while none is given, `layer parent <layer> <region|none>`, `layer insert <world> <position> <layer>`, `layer delete <layer>`), a
+ * [position]`, asking where while none is given, `parent <region> <parent|none>`, `layer insert <world> <position> <layer>`, `layer delete <layer>`), a
  * region's name and values (`name <region> [name]`, `set <region> <key> <value>`, `unset <region> <key>`), its area (`area
  * <region>`, `stop`, `resolve new|existing|confirm`) and `import <file>`, which paints regions where the blocks of an import file
  * lie under a map (see [MarkerImporter]). Registered only while the CommandAPI plugin is on the server.
@@ -60,12 +60,6 @@ internal object RegionsCommand {
                     stringArgument("layer")
                     anyExecutor { sender, args -> catalog.insertLayer(sender, args["world"] as String, args["position"] as Int, args["layer"] as String) }
                 }
-                subcommand("parent") {
-                    stringArgument("layer") { replaceSuggestions(layers) }
-                    stringArgument("region") { replaceSuggestions(ArgumentSuggestions.stringCollection { index.ids + "none" }) }
-                    multiLiteralArgument("confirmation", "confirm", optional = true)
-                    playerExecutor { player, args -> catalog.setParent(player, args["layer"] as String, args["region"] as String, confirmed = args["confirmation"] != null) }
-                }
                 subcommand("delete") {
                     stringArgument("layer") { replaceSuggestions(layers) }
                     playerExecutor { player, args -> catalog.deleteLayer(player, args["layer"] as String) }
@@ -86,6 +80,14 @@ internal object RegionsCommand {
                 stringArgument("region") { replaceSuggestions(regions) }
                 multiLiteralArgument("confirmation", "confirm", optional = true)
                 anyExecutor { sender, args -> painter.delete(sender, args["region"] as String, confirmed = args["confirmation"] != null) }
+            }
+            subcommand("parent") {
+                stringArgument("region") { replaceSuggestions(regions) }
+                stringArgument("parent") {
+                    replaceSuggestions(ArgumentSuggestions.stringCollection { info -> catalog.parentsOf(info.previousArgs["region"] as String) + "none" })
+                }
+                multiLiteralArgument("confirmation", "confirm", optional = true)
+                anyExecutor { sender, args -> catalog.setParent(sender, args["region"] as String, args["parent"] as String, confirmed = args["confirmation"] != null) }
             }
             subcommand("name") {
                 stringArgument("region") { replaceSuggestions(regions) }

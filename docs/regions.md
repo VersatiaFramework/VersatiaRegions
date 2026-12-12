@@ -9,18 +9,18 @@ A world of `regions.yml` has layers in the order of the file, outermost first. I
 (x, z) lies in at most one region; a region is 2D, the whole column. The regions a column lies in,
 one per layer, are its `RegionStack`, and a value is read from the innermost region that sets it.
 No region records a parent: what a column inherits follows from where it lies, so a region of the
-second layer may cross the border of two regions of the first, unless the layer has a parent.
+second layer may cross the border of two regions of the first, unless the region has a parent.
 
-## Layers drawn within a region
+## Regions drawn within a region
 
-`parents` of `regions.yml` may give a layer one region of an outer layer of its world. Its columns
-then lie in that region only: a fill and a fill's preview are cut to it (`Painting.fill`), and
-whatever takes columns from the parent (a fill, a delete, an import) takes them from the layer too,
-and from layers drawn within its regions in turn (`geometry/Nesting`, `editor/RegionNesting`). The
-columns are gone for good, so a fill or a delete that would cut says what and waits for a
-confirmation. Deleting the parent region leaves the link, and nothing can be painted in the layer
-until a region of that id exists again or `/regions layer parent <layer> none` removes it. A load
-never cuts, so that a typo in the file loses nothing; it warns of columns outside their parent.
+`parents` of `regions.yml` may give any region a parent: one region of a layer before its own, in the
+same world. Its columns then lie in that region only: a fill and a fill's preview are cut to it
+(`Painting.fill`), and whatever takes columns from the parent (a fill, a delete, an import) takes
+them from the region too, and from regions drawn within it in turn (`geometry/Nesting`,
+`editor/RegionNesting`). The columns are gone for good, so a fill or a delete that would cut says
+what and waits for a confirmation. Deleting the parent leaves the link, and nothing can be painted in
+the region until a region of that id exists again or `/regions parent <region> none` removes it. A
+load never cuts, so that a typo in the file loses nothing; it warns of columns outside their parent.
 
 ## Grids
 
