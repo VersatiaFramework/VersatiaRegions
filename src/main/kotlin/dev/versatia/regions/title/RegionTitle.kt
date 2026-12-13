@@ -15,8 +15,8 @@ import org.bukkit.event.Listener
 
 /**
  * Shows a player the names of the regions they come into, or out into, in the middle of the screen: of those of their
- * column that messages/regions.yml names, the outermost two as the title, the further ones as the subtitle, the fourth
- * and any after it in brackets. A change among unnamed regions only shows nothing, and so do shapes changed under the
+ * column that messages/regions.yml names, the outermost as the title, the second as the subtitle with the further ones
+ * after it in brackets. A change among unnamed regions only shows nothing, and so do shapes changed under the
  * player. See docs/regions.md, Titles.
  */
 @LocalBean
@@ -27,11 +27,8 @@ internal class RegionTitle(private val settings: TitleSettings, private val inde
         val to = named(event.to)
         if (to.isEmpty() || to.map { it.first } == named(event.from).map { it.first }) return
         val names = to.map { it.second }
-        val title = joined(names.take(2))
-        val subtitle = names.drop(2).withIndex().fold(Component.empty() as Component) { line, (position, name) ->
-            if (position == 0) messages["title.line"].get(arg("region", name))
-            else messages["title.bracket"].get(arg("line", line), arg("region", name))
-        }
+        val title = messages["title.line"].get(arg("region", names[0]))
+        val subtitle = subtitle(names.drop(1))
         val times = Title.Times.times(settings.fadeIn.toJavaDuration(), settings.stay.toJavaDuration(), settings.fadeOut.toJavaDuration())
         event.player.showTitle(Title.title(title, subtitle, times))
     }
@@ -39,8 +36,11 @@ internal class RegionTitle(private val settings: TitleSettings, private val inde
     /** The regions of [stack] that have a name, the outermost first: their ids and names. */
     private fun named(stack: RegionStack) = stack.regions.filter { index.isNamed(it.id) }.map { it.id to it.name }
 
-    /** The one or two names of the title. */
-    private fun joined(names: List<Component>) =
-        if (names.size == 1) messages["title.line"].get(arg("region", names[0]))
-        else messages["title.pair"].get(arg("outer", names[0]), arg("inner", names[1]))
+    /** The second region, those further in after it in brackets; nothing without a second one. */
+    private fun subtitle(names: List<Component>): Component {
+        if (names.isEmpty()) return Component.empty()
+        if (names.size == 1) return messages["title.line"].get(arg("region", names[0]))
+        val further = names.drop(1).reduce { outer, inner -> messages["title.pair"].get(arg("outer", outer), arg("inner", inner)) }
+        return messages["title.bracket"].get(arg("line", names[0]), arg("region", further))
+    }
 }

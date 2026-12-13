@@ -173,7 +173,8 @@ sign:
   - "{layer}"
 
 # The names on the screen of a player coming into regions: {region}, {outer} and {inner} are regions' names. The first
-# two named regions make the title (pair), the third the subtitle (line), each further one is added in brackets
+# named region is the title (line), the second the subtitle (line), with the further ones after it in brackets (bracket,
+# {line} being the second), joined by pair
 title:
   line: "{region}"
   pair: "{outer} - {inner}"

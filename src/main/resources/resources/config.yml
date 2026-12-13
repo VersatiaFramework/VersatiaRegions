@@ -50,7 +50,7 @@ music:
   tracks: {}
 
 # The names of the regions on the screen of a player coming into them: those messages/regions.yml names, the outermost
-# two as the title, the others as the subtitle
+# as the title, the others as the subtitle
 title:
   enabled: true
   # How long the names take to appear, stay and fade, such as 500ms or 2s

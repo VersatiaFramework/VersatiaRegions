@@ -121,7 +121,7 @@ shapes changed and after a reload.
 ## Titles
 
 `title/RegionTitle` listens to `PlayerRegionChangedEvent` and shows the named regions of the column
-(those `messages/regions.yml` names), outermost first: two as the title, `outer - inner`, the third
-as the subtitle and each further one in brackets after it, since a title has no line breaks. It shows
+(those `messages/regions.yml` names), outermost first: the first as the title, the second as the
+subtitle, with the further ones after it in brackets, `second (third - fourth)`. It shows
 when those named regions change, not for changes among unnamed ones, on leaving all of them, or for
 shapes painted under the player. Times and `title.enabled` are in config.yml.
