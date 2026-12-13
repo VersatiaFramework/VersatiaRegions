@@ -5,10 +5,12 @@ import dev.versatia.di.LocalBean
 import dev.versatia.messages.Messages
 import dev.versatia.regions.Layer
 import dev.versatia.regions.RegionIndex
+import dev.versatia.regions.RegionPlace
 import dev.versatia.regions.command.HiddenSubcommands
 import dev.versatia.regions.config.RegionsFile
 import dev.versatia.regions.config.WorldDefinitions
 import dev.versatia.regions.geometry.Columns
+import dev.versatia.regions.geometry.Nesting
 import dev.versatia.regions.storage.GridFile
 import dev.versatia.task.PluginScope
 import dev.versatia.text.Text
@@ -39,6 +41,7 @@ internal class RegionCatalog(
     private val messages: Messages,
     private val text: Text,
     private val scope: PluginScope,
+    private val nesting: RegionNesting,
 ) {
     /** Every value key some region has, for suggestions. */
     val keys get() = index.worlds.values.flatten().flatMap { it.regions.values }.flatMap { it.definition.values.keys }.toSortedSet()
@@ -52,6 +55,10 @@ internal class RegionCatalog(
         if (!WorldDefinitions.ID.matches(id)) return messages["editor.bad-id"].send(player, arg("name", id))
         index.locate(id)?.let { return messages["editor.taken"].send(player, arg("region", it.region.name), arg("layer", it.layer.name), arg("world", it.world)) }
         if (index.layerOf(world, layer) == null) return createLayer(player, layer, null, id)
+        // A region drawn within one that was deleted still names it: the new one must lie in a layer before theirs
+        val layers = index.worlds[world].orEmpty()
+        val within = layers.take(layers.indexOfFirst { it.name == layer } + 1).flatMap { it.regions.values }.firstOrNull { it.definition.parent == id }
+        if (within != null) return messages["parent.not-outer"].send(player, arg("parent", id), arg("region", within.name))
         index.addUnsaved(world, layer, id)
         messages["editor.created"].send(player, arg("name", id), arg("layer", layer))
         editor.start(player, id)
@@ -94,6 +101,47 @@ internal class RegionCatalog(
         file.removeLayer(world.name, name)
         index.removeLayer(world.name, name)
         messages["layer.deleted"].send(player, arg("name", name), arg("world", world.name))
+    }
+
+    /**
+     * Draws region [id] only within region [parent], of a layer before its own, or anywhere for `none`. Columns outside
+     * the parent are removed, which [confirmed] has to allow.
+     */
+    fun setParent(sender: CommandSender, id: String, parent: String, confirmed: Boolean) {
+        val place = index.locate(id) ?: return unknown(sender, id)
+        val name = place.region.name
+        if (parent == NO_PARENT) {
+            if (!index.isUnsaved(id)) file.setParent(id, null)
+            index.setParent(id, null)
+            messages["parent.none"].send(sender, arg("region", name))
+            if (sender is Player) menu(sender, id)
+            return
+        }
+        val outer = outerLayers(place).firstOrNull { parent in it.regions }
+            ?: return messages["parent.not-outer"].send(sender, arg("parent", parent), arg("region", name))
+        val parentName = outer.regions.getValue(parent).name
+        if (index.isUnsaved(parent)) return messages["catalog.unsaved"].send(sender, arg("region", parentName))
+        val grid = place.layer.grid
+        scope.launch {
+            val lost = withContext(Dispatchers.Default) { Nesting.within(grid, outer.grid, mapOf(id to parent)).lost.values.sum() }
+            if (index.layerOf(place.world, place.layer.name)?.grid !== grid || index.layerOf(place.world, outer.name)?.grid !== outer.grid) return@launch messages["editor.changed"].send(sender)
+            if (lost > 0 && !confirmed) {
+                return@launch hidden.send(sender, messages["parent.confirm"], arg("region", name), arg("id", id), arg("parent", parentName), arg("parentid", parent), arg("columns", lost))
+            }
+            if (!index.isUnsaved(id)) file.setParent(id, parent)
+            index.setParent(id, parent)
+            val cut = nesting.apply(place.world, outer.name, setOf(parent))[id] ?: 0
+            messages["parent.set"].send(sender, arg("region", name), arg("parent", parentName), arg("columns", cut))
+            if (sender is Player) menu(sender, id)
+        }
+    }
+
+    /** The ids of the regions region [id] can be drawn within: those of the layers before its own. */
+    fun parentsOf(id: String) = index.locate(id)?.let { place -> outerLayers(place).flatMap { it.regions.keys } }.orEmpty()
+
+    private fun outerLayers(place: RegionPlace): List<Layer> {
+        val layers = index.worlds[place.world].orEmpty()
+        return layers.take(layers.indexOfFirst { it.name == place.layer.name })
     }
 
     /** Gives region [id] the name [name] players read, MiniMessage like any message; without one, it reads as its id. */
@@ -139,7 +187,10 @@ internal class RegionCatalog(
                 hidden.send(sender, messages["list.add-layer"], arg("world", world), arg("position", position))
                 messages["list.layer"].send(sender, arg("layer", layer.name))
                 if (layer.regions.isEmpty()) messages["list.no-regions"].send(sender, arg("layer", layer.name))
-                for (id in layer.regions.keys) hidden.send(sender, messages[if (index.isUnsaved(id)) "list.region-unsaved" else "list.region"], arg("id", id))
+                for ((id, region) in layer.regions) {
+                    hidden.send(sender, messages[if (index.isUnsaved(id)) "list.region-unsaved" else "list.region"], arg("id", id))
+                    region.definition.parent?.let { messages["list.parent"].send(sender, arg("parent", it)) }
+                }
             }
             hidden.send(sender, messages["list.add-layer"], arg("world", world), arg("position", layers.size))
         }
@@ -158,6 +209,9 @@ internal class RegionCatalog(
             val ofId = arg("id", id)
             messages["separator"].send(player)
             messages["menu.heading"].send(player, arg("region", region.name), ofId, arg("layer", place.layer.name), arg("world", place.world), arg("columns", columns))
+            val parent = region.definition.parent
+            if (parent != null) hidden.send(player, messages["menu.parent"], ofId, arg("parent", parent))
+            else if (parentsOf(id).isNotEmpty()) hidden.send(player, messages["menu.no-parent"], ofId)
             if (index.isUnsaved(id)) messages["menu.unsaved"].send(player, ofId)
             else {
                 if (index.isNamed(id)) hidden.send(player, messages["menu.name"], arg("region", region.name), ofId) else messages["menu.no-name"].send(player, ofId)
@@ -206,5 +260,7 @@ internal class RegionCatalog(
 
     private companion object {
         val KEY = Regex("[A-Za-z0-9_-]+")
+
+        const val NO_PARENT = "none"
     }
 }

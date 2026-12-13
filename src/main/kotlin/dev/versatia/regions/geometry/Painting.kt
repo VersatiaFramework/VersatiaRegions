@@ -8,6 +8,9 @@ internal sealed interface Painted {
      */
     class Shape(val area: Area, val overlaps: Map<String, Int>, val closed: Boolean) : Painted
 
+    /** The shape lies wholly outside the region its layer is drawn within. */
+    data object Outside : Painted
+
     /** No outline is drawn. */
     data object Empty : Painted
 
@@ -25,8 +28,11 @@ internal sealed interface Painted {
 internal object Painting {
     const val MAX_COLUMNS = 1L shl 28
 
-    /** The shape [outline], the columns drawn for [target] starting from its border [saved], gives it in [grid]. */
-    fun fill(grid: Grid, target: String, outline: Set<Long>, saved: Set<Long> = emptySet()): Painted {
+    /**
+     * The shape [outline], the columns drawn for [target] starting from its border [saved], gives it in [grid], cut to
+     * the columns [allowed] holds.
+     */
+    fun fill(grid: Grid, target: String, outline: Set<Long>, saved: Set<Long> = emptySet(), allowed: (Int, Int) -> Boolean = { _, _ -> true }): Painted {
         val drawn = Box.around(outline) ?: return Painted.Empty
         val alone = drawn.grown(1)
         var inside = enclosed(outline, alone) { x, z -> Columns.key(x, z) in outline } ?: return Painted.TooLarge(alone.columns)
@@ -37,9 +43,17 @@ internal object Painting {
         }
         val keptOut = keptOut(grid, target, saved)
         val shape = Area(inside.box)
-        inside.forEach { x, z -> if (Columns.key(x, z) !in keptOut) shape.add(x, z) }
-        for (column in outline) shape.add(Columns.x(column), Columns.z(column))
+        inside.forEach { x, z -> if (Columns.key(x, z) !in keptOut && allowed(x, z)) shape.add(x, z) }
+        for (column in outline) if (allowed(Columns.x(column), Columns.z(column))) shape.add(Columns.x(column), Columns.z(column))
+        if (shape.size == 0) return Painted.Outside
         return Painted.Shape(shape, overlapsOf(grid, target, shape), closed = inside.size > 0)
+    }
+
+    /** The columns of [shape] that [allowed] holds. */
+    fun cut(shape: Area, allowed: (Int, Int) -> Boolean): Area {
+        val kept = Area(shape.box)
+        shape.forEach { x, z -> if (allowed(x, z)) kept.add(x, z) }
+        return kept
     }
 
     /** The columns the saved border [saved] of [target] encloses that are not its own: its holes and enclaves. */

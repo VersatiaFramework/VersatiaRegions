@@ -48,3 +48,12 @@ music:
   silence-game-music: true
   # The tracks regions may name, each with its length, such as lobby: 70s; without any, no region plays music
   tracks: {}
+
+# The names of the regions on the screen of a player coming into them: those messages/regions.yml names, the outermost
+# as the title, the others as the subtitle
+title:
+  enabled: true
+  # How long the names take to appear, stay and fade, such as 500ms or 2s
+  fade-in: 500ms
+  stay: 2s
+  fade-out: 1s

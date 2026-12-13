@@ -31,9 +31,9 @@ import org.bukkit.entity.Player
  * stands in, `show [layer]`, their borders (`hide`), `create <layer> <region>`, `edit <region>` (the region's menu), `tp
  * <region>`, to its middle, `delete <region> [confirm]` and `clear`, which the chat suggests, and those the menu and other
  * messages click or put into the chat box, which it does not (see [HiddenSubcommands]): layers (`layer create <layer>
- * [position]`, asking where while none is given, `layer insert <world> <position> <layer>`, `layer delete <layer>`), a
+ * [position]`, asking where while none is given, `parent <region> <parent|none>`, `layer insert <world> <position> <layer>`, `layer delete <layer>`), a
  * region's name and values (`name <region> [name]`, `set <region> <key> <value>`, `unset <region> <key>`), its area (`area
- * <region>`, `stop`, `resolve new|existing`) and `import <file>`, which paints regions where the blocks of an import file
+ * <region>`, `stop`, `resolve new|existing|confirm`) and `import <file>`, which paints regions where the blocks of an import file
  * lie under a map (see [MarkerImporter]). Registered only while the CommandAPI plugin is on the server.
  */
 @ConditionalOnPlugin("CommandAPI")
@@ -81,6 +81,14 @@ internal object RegionsCommand {
                 multiLiteralArgument("confirmation", "confirm", optional = true)
                 anyExecutor { sender, args -> painter.delete(sender, args["region"] as String, confirmed = args["confirmation"] != null) }
             }
+            subcommand("parent") {
+                stringArgument("region") { replaceSuggestions(regions) }
+                stringArgument("parent") {
+                    replaceSuggestions(ArgumentSuggestions.stringCollection { info -> catalog.parentsOf(info.previousArgs["region"] as String) + "none" })
+                }
+                multiLiteralArgument("confirmation", "confirm", optional = true)
+                anyExecutor { sender, args -> catalog.setParent(sender, args["region"] as String, args["parent"] as String, confirmed = args["confirmation"] != null) }
+            }
             subcommand("name") {
                 stringArgument("region") { replaceSuggestions(regions) }
                 greedyStringArgument("name", optional = true)
@@ -117,8 +125,10 @@ internal object RegionsCommand {
                 anyExecutor { sender, args -> importer.start(sender, args["file"] as String) }
             }
             subcommand("resolve") {
-                multiLiteralArgument("side", "new", "existing")
-                playerExecutor { player, args -> painter.resolve(player, cutExisting = args["side"] == "existing") }
+                multiLiteralArgument("side", "new", "existing", "confirm")
+                playerExecutor { player, args ->
+                    if (args["side"] == "confirm") painter.confirm(player) else painter.resolve(player, cutExisting = args["side"] == "existing")
+                }
             }
         }
 

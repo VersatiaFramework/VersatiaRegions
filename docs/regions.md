@@ -9,7 +9,18 @@ A world of `regions.yml` has layers in the order of the file, outermost first. I
 (x, z) lies in at most one region; a region is 2D, the whole column. The regions a column lies in,
 one per layer, are its `RegionStack`, and a value is read from the innermost region that sets it.
 No region records a parent: what a column inherits follows from where it lies, so a region of the
-second layer may cross the border of two regions of the first.
+second layer may cross the border of two regions of the first, unless the region has a parent.
+
+## Regions drawn within a region
+
+`parents` of `regions.yml` may give any region a parent: one region of a layer before its own, in the
+same world. Its columns then lie in that region only: a fill and a fill's preview are cut to it
+(`Painting.fill`), and whatever takes columns from the parent (a fill, a delete, an import) takes
+them from the region too, and from regions drawn within it in turn (`geometry/Nesting`,
+`editor/RegionNesting`). The columns are gone for good, so a fill or a delete that would cut says
+what and waits for a confirmation. Deleting the parent leaves the link, and nothing can be painted in
+the region until a region of that id exists again or `/regions parent <region> none` removes it. A
+load never cuts, so that a typo in the file loses nothing; it warns of columns outside their parent.
 
 ## Grids
 
@@ -106,3 +117,11 @@ the whole `music` category when the tracks play in another, otherwise each `musi
 `RegionTracker` keeps each player's stack and compares it with that of every column they come to,
 firing the events of [events.md](events.md); it checks the players of a world again after its
 shapes changed and after a reload.
+
+## Titles
+
+`title/RegionTitle` listens to `PlayerRegionChangedEvent` and shows the named regions of the column
+(those `messages/regions.yml` names), outermost first: the first as the title, the second as the
+subtitle, with the further ones after it in brackets, `second (third - fourth)`. It shows
+when those named regions change, not for changes among unnamed ones, on leaving all of them, or for
+shapes painted under the player. Times and `title.enabled` are in config.yml.
