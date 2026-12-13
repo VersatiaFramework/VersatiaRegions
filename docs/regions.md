@@ -117,3 +117,11 @@ the whole `music` category when the tracks play in another, otherwise each `musi
 `RegionTracker` keeps each player's stack and compares it with that of every column they come to,
 firing the events of [events.md](events.md); it checks the players of a world again after its
 shapes changed and after a reload.
+
+## Titles
+
+`title/RegionTitle` listens to `PlayerRegionChangedEvent` and shows the named regions of the column
+(those `messages/regions.yml` names), outermost first: two as the title, `outer - inner`, the third
+as the subtitle and each further one in brackets after it, since a title has no line breaks. It shows
+when those named regions change, not for changes among unnamed ones, on leaving all of them, or for
+shapes painted under the player. Times and `title.enabled` are in config.yml.

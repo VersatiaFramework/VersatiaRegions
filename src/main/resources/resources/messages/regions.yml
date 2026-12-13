@@ -172,6 +172,13 @@ sign:
   - "<bold>Layer</bold>"
   - "{layer}"
 
+# The names on the screen of a player coming into regions: {region}, {outer} and {inner} are regions' names. The first
+# two named regions make the title (pair), the third the subtitle (line), each further one is added in brackets
+title:
+  line: "{region}"
+  pair: "{outer} - {inner}"
+  bracket: "{line} ({region})"
+
 # /regions here: {layer} is a layer's name, {region} a region's name and {id} its id
 here:
   heading: "<heading>Regions at {x}, {z}</heading>"
