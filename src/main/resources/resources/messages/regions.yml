@@ -59,6 +59,10 @@ editor:
   deleted: "<positive>{region} is deleted, with its {columns} columns."
 
 # Shown when another plugin stops a move or a teleport into other regions without a reason of its own
+# Plik YAML z błędem składni nie jest nadpisywany: {file} to jego nazwa, {error} opis błędu
+file:
+  unreadable: '<negative>Nie zapisano zmiany: plik {file} ma błąd składni YAML i nie został nadpisany. <hint>Popraw go ({error}) i przeładuj plugin.</hint>'
+
 move:
   denied: "<negative>You cannot go there."
 
