@@ -1,7 +1,12 @@
 package dev.versatia.regions.config
 
+import dev.versatia.VersatiaEngine
 import dev.versatia.di.LocalBean
+import dev.versatia.messages.Messages
+import dev.versatia.onlinePlayers
+import dev.versatia.regions.command.RegionsCommand
 import dev.versatia.regions.RegionsPlugin
+import dev.versatia.text.arg
 import java.io.File
 import org.bukkit.configuration.ConfigurationSection
 import org.bukkit.configuration.file.YamlConfiguration
@@ -11,7 +16,7 @@ import org.bukkit.configuration.file.YamlConfiguration
  * everything else of the files, their comments included, so that the admin finds it there. Server thread only.
  */
 @LocalBean
-internal class RegionsFile(plugin: RegionsPlugin) {
+internal class RegionsFile(private val plugin: RegionsPlugin, private val messages: Messages) {
     private val regions = plugin.dataFolder.resolve(RegionSettings.FILE)
     private val names = plugin.dataFolder.resolve("messages").resolve(RegionSettings.FILE)
 
@@ -56,10 +61,21 @@ internal class RegionsFile(plugin: RegionsPlugin) {
         section.get(key).let { if (it is ConfigurationSection) asMap(it) else it }
     }
 
+    /**
+     * Edits [file] without ever overwriting one that does not read: the operation is aborted, nothing is written, and the
+     * builders online are told why (the exception goes on to the caller, so that nothing is applied that the file lacks).
+     */
     private fun change(file: File, edit: (YamlConfiguration) -> Unit) {
-        val yaml = YamlConfiguration.loadConfiguration(file)
-        edit(yaml)
-        yaml.save(file)
+        try {
+            YamlFiles.change(file, edit)
+        } catch (e: UnreadableYamlException) {
+            plugin.logger.severe("${e.message}; nothing was written. Fix the file, then reload VersatiaRegions.")
+            val error = arg("error", e.cause?.message?.lineSequence()?.firstOrNull().orEmpty())
+            for (player in VersatiaEngine.onlinePlayers) {
+                if (player.hasPermission(RegionsCommand.PERMISSION)) messages["file.unreadable"].send(player, arg("file", file.name), error)
+            }
+            throw e
+        }
     }
 
     private fun pathOf(world: String, layer: String, id: String) = "worlds.$world.$layer.$id"
