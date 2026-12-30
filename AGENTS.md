@@ -43,7 +43,7 @@ bez błędów). W grze i na serwerze nic nie sprawdzano.
   z kodu zależą od regionów `MaRPG-Monsters` i `MaRPG`). Nazwa małymi literami.
 - Kształty leżą w folderze świata: `<świat>/VersatiaRegions/regions/<warstwa>.bin`. Zapis w tle po każdej zmianie i przy
   stop/reload.
-- Procedura wdrożenia: `../KONTEKST.md`.
+- Procedura wdrożenia: `../wiedza/wdrozenie.md`.
 
 ## Wpływ zmian na inne repozytoria
 
